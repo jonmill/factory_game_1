@@ -111,7 +111,8 @@ Smoke = null, Flicker = false, Reach = 1.2f, Puffs = null, Drive = FrameSource.T
   `BoltCircle(center, radius, count, mat)`, `Rivets(from, to, count, radius, mat)`,
   `Ladder(foot, top, facing, mat)`, `Cable(a, b, sag, mat)`, `Valve(at, mat)`, `Gauge(at)`,
   `Clutter(x, z, w, d, y, seed, count, mat)` (roof fittings).
-- `k.Group(pivot, basis)` returns a kit whose parts are rotated about `pivot` (for moving parts).
+- `k.Group(pivot, basis)` returns a kit whose parts are rotated about `pivot` (for moving parts). Parts added
+  to a group are placed **relative to the pivot** (the pivot is the group's origin), not in model coordinates.
 - `k.Light(at, color, range, energy)` adds a light for the light layer. `k.Phase`, `k.Spin` for animation.
 - Boxes and cylinders are chamfered automatically; the chamfers catch light and wear bright.
 - Existing helpers in Models.cs you may call: `Foundation`, `Embers`, `Flame`, `Muted(color)`.
