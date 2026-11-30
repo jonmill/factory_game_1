@@ -2,50 +2,61 @@
 
 ## Concept
 
-A compact magnetic-confinement reactor built by the colony once it can wind superconducting coils. A squat
-sixteen-sided containment vessel stands on eight braced legs; twelve upright copper field coils girdle it like
-a cage, between two horizontal ring coils. Its crown is a glass containment dome (under a polished steel rib
-cage) where the violet plasma ring circles a copper-wound central solenoid. Fuel comes in from the south-west:
-a rotary magazine of Fusion Cells feeds the vessel through a loading tube. A neutral-beam injector barrel,
-ringed with copper focusing coils, aims into the vessel from an ion-source cabinet in the south-east. Heat
-leaves by coolant lines to a tall finned radiator spire in the north-east (no water needed: it radiates), and
-power leaves the generator hall on the east through porcelain bushings. A small control booth sits south.
+A sealed magnetic-confinement tokamak, built once the colony can wind superconducting coils and pour shield
+concrete. The fat, dark torus lies flat and half-sunk in a twelve-sided concrete shield pit (sloped berm,
+buttresses, polished steel lip, dark well). It is clamped by sixteen segment flanges; the plasma is never seen
+in the open, only through sixteen lit slots along the crown of the tube (a bright chase runs round twice a
+loop), a thick inspection window on the south side and the faint glow of the well. A copper-wound central
+solenoid rises through the hole, capped by porcelain terminal stacks. Four ports pierce the berm: north
+(hot coolant out), east (heat to the generator), south-east (neutral beam in), south-west (fuel in). Porcelain
+current leads stand on the berm at NW and NE with copper bus bars into the coils. A remote-handling gantry
+spans the pit west to east; its trolley and hoist cross once a loop.
 
-Silhouette: round coil-caged vessel offset west, tall tapering radiator spire NE, long diagonal injector
-barrel SE, bushing stacks and converter drum on the generator hall; ground shows between the parts.
+Cooling (unique to this building): no water and no stack. Heat is rejected by a **bank of five tall radiator
+panels leaning back on A-frames along the north edge**, each a dense stack of horizontal fins with copper heat
+pipes up both edges, fed by a violet hot header at the foot and a polished return along the top. Coolant
+pumps in the NE: two upright exchanger vessels with polished domes and a circulator with a guarded fan.
+
+Silhouette: low round pit with a dark donut, a tall finned wall across the north, a gantry bar across the
+middle, domed vessels NE, generator hall E, injector SE, fuel magazine SW; ground shows between them.
+Nothing like the climate engine's open gyroscope rings or the black cross-capped stacks.
 
 ## Parts by tier
 
-- **Big forms:** containment vessel + coil cage; radiator spire.
-- **Attachments:** glass crown and rib cage, central solenoid, 8 viewports, south hatch + lamp, ladder;
-  generator hall with converter drum, 3 porcelain bushings, bus bar and output cable; beam injector with
-  5 focusing coils, ion-source cabinet with 2 bushings, trestle; cell magazine with rotary drum of 6 cells,
-  hood and loading tube; control booth with screens, aerial, dish; hot/cold coolant lines, valve, gauges,
-  signal and power cables.
-- **Fasteners:** bolt rows on seam bands (48), lid bolt circle, coil clamp blocks (48), lid ribs, rivet rows
-  on every housing, anchor bolts on 8 footings, spire collar bolt circles.
+- **Big forms:** shield pit + torus; radiator bank.
+- **Attachments:** central solenoid with porcelain terminals; 4 port stubs with polished flange plates; 2
+  porcelain current leads + bus bars; south inspection window + lamp; gantry (2 portal legs, girder, rail,
+  trolley, hoist, handling head, cable); radiator headers, valve, gauge, beacon; 2 exchanger vessels,
+  circulator with fan, pump piping; generator hall (vent, lamps, 3 porcelain bushings, bus bar, output cable,
+  ribbed turbo-generator drum, heat feed); beam injector (source cabinet with 2 bushings, barrel, 3 focusing
+  coils, beam windows, power cable); cell magazine (rotary drum of 6 cells, hood, loading tube, gauge);
+  control desk with screen and porcelain keys.
+- **Fasteners:** pit lip bolt circle (28), flange bolt heads (16), port bolts (16), buttress bolts, solenoid
+  cap bolt circle, vessel bolt circles, gantry rivet row (14) and anchor bolts, rivet rows on every housing.
 
 ## Palette
 
-Darker stellar hull (`Weathered` 0.19/0.18/0.17, metallic, bright edge wear), `DarkIron`, polished `Steel`
-(rims, ribs, fin edges, cage), `Copper` coils, `ClearGlass` dome, porcelain insulators, `Concrete` footings,
-bone `Hull` coil straps, a muted violet hot-coolant line. Plasma violet (0.72, 0.45, 1.0) on the working
-core; accent #ff70d0 only on lamps, screens, beam windows and cell cores.
+Warm dark stellar hull (`Weathered` 0.22/0.19/0.16, metallic, bright edge wear), `DarkIron`, polished steel
+(`Weathered` 0.86 grey, low roughness: flanges, lips, fin edges, domes, caps), `Copper` (solenoid windings,
+heat pipes, coils, bus bars), porcelain insulators, `Concrete` pit and footings, a muted violet hot-coolant
+loop, `Hazard` on the berm and gantry, one `HullDark` replaced radiator panel. Plasma violet (0.72, 0.45, 1.0)
+only in the slots, window and well; accent #ff70d0 on lamps, screen, beam windows and cell cores.
 
 ## Animation (16 frames, 10 fps, loops closed)
 
-- Plasma knots (3 trails) circle the ring once per loop.
-- Radiator exhaust fan: two turns per loop (4 blades).
+- Plasma slots: a white-hot chase round the torus twice per loop.
+- Gantry trolley: west to east and back once per loop (cosine, closes).
+- Circulator fan: two turns per loop (4 blades).
 - Cell magazine drum: one turn per loop (6 cells).
-- Beam windows pulse along the injector toward the vessel twice per loop.
-- Lamps/screens on an 8-frame beat (hatch lamp, crown spike, spire beacon, generator chase lights, booth).
-- Crown plasma light throbs twice per loop. Frame 0 reads fine at rest (idle glows dim).
+- Beam windows pulse toward the torus twice per loop.
+- Lamps on an 8-frame beat (window lamp, trolley, beacon, generator chase, circulator, desk screen).
+- Pit light throbs twice per loop. Frame 0 reads fine at rest (idle glows dim).
 
 ## Lights / emitters
 
-`k.Light` at the crown (throbbing violet), at the south viewports, at the magazine and booth screens (small).
-Viewport and plasma glows add their own spill. Puffs: `Emit.Vapor` and `Emit.Steam` at the spire exhaust.
+`k.Light` over the torus (throbbing violet), at the south inspection window, and small accent lights at the
+magazine. `Emit.Vapor` heat shimmer over the radiator bank.
 
 ## Final stats
 
-`medL 0.24  p95L 0.56  >0.7% 1.7  localC 0.053  R-B(dark) +0.028  shadowA 255`
+`medL 0.25  p95L 0.62  >0.7% 1.4  localC 0.060  R-B(dark) +0.028  shadowA 255`
