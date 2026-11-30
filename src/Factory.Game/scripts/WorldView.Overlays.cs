@@ -99,9 +99,12 @@ public partial class WorldView
             return;
         }
 
-        float a = 0.75f + (0.25f * Mathf.Sin(Time * 4f));
+        // Alarms (no power, fuel or water) pulse and stand out; flow warnings are smaller and steady, so a
+        // busy base with many waiting machines doesn't drown its art in signs.
+        bool alarm = c.Value == _alarm;
+        float a = alarm ? 0.75f + (0.25f * Mathf.Sin(Time * 4f)) : 0.7f;
         Vector2 p = r.Position + new Vector2(r.Size.X - (T * 0.25f), T * 0.25f);
-        float s = T * 0.2f;
+        float s = T * (alarm ? 0.2f : 0.14f);
         Vector2[] sign = [p + new Vector2(0, -s), p + new Vector2(s, s * 0.8f), p + new Vector2(-s, s * 0.8f)];
         DrawColoredPolygon(sign, new Color(0.1f, 0.08f, 0.05f, 0.85f * a));
         DrawColoredPolygon([p + new Vector2(0, -s * 0.72f), p + new Vector2(s * 0.75f, s * 0.62f), p + new Vector2(-s * 0.75f, s * 0.62f)], A(c.Value, a));
@@ -126,11 +129,20 @@ public partial class WorldView
                 continue;
             }
 
+            // Routes show only for the selected bot or the buildings it hauls between, like a planner's
+            // view, so idle haul lines never float over the world.
             bool sel = Root.SelectedId == u.Id;
+            if ((sel == false) && (Root.SelectedId != a.Id) && (Root.SelectedId != b.Id))
+            {
+                continue;
+            }
+
             Vector2 at = GameRoot.SubToTile(P.SubTorus.Wrap(a.CenterSub));
             Vector2 pa = S(at);
             Vector2 pb = pa + (Root.WrapDelta(at, GameRoot.SubToTile(P.SubTorus.Wrap(b.CenterSub))) * T);
-            DrawDashedLine(pa, pb, A(route, sel ? 0.9f : 0.1f), sel ? 2.5f : 1.5f, 8);
+            float width = sel ? 2.5f : 1.5f;
+            DrawDashedLine(pa, pb, new Color(0.08f, 0.06f, 0.04f, 0.5f), width + 2, 8);
+            DrawDashedLine(pa, pb, A(route, sel ? 0.9f : 0.6f), width, 8);
         }
 
         if (Root.World.Get<Train>(Root.SelectedId) is { } t)
