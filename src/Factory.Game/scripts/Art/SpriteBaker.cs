@@ -272,7 +272,7 @@ public partial class SpriteBaker : Node
         }
 
         long bytes = _sprites.Values.SelectMany(sp => sp.Frames.Concat(sp.Shadows).Concat(sp.Lights).Append(sp.Decal)).OfType<Texture2D>().Distinct()
-            .Sum(t => (long)t.GetWidth() * t.GetHeight() * 4 * 4 / 3 / (t.GetImage().IsCompressed() ? 4 : 1));
+            .Sum(t => t.GetImage() is { } im ? (long)im.GetData().Length * (im.GetFormat() == Image.Format.Rgb8 ? 4 : 3) / 3 : 0);
         GD.Print($"Baked art uses about {bytes / (1024 * 1024)} MB of textures");
         Baked = true;
         GD.Print(cached ? $"Loaded {_sprites.Count} baked sprites from the cache in {Time.GetTicksMsec() - started} ms" : $"Baked {_sprites.Count} sprites from {work.Count} renders in {Time.GetTicksMsec() - started} ms");
