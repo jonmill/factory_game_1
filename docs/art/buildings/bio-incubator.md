@@ -60,3 +60,11 @@ fires. `Emit.Vapor` at the muzzle, `Emit.Steam` at the breather stack.
 
 R-B(dark) sits just under the +0.02 target: the blue-tinted glass over a dark interior cools the darks. The
 knee walls, loam, canvas shade and copper coils were added to warm it.
+
+## Tuning pass (2026-11-30)
+
+Removed the wide green-yellow halo. The grow-lamp bar is now 11 short lamp modules, so it no longer spills its own wide
+light. The culture-mat glow went from 0.35 to 0.2 and the drum's broth from 0.7 to 0.2. The vault and the drum's
+sight band use a yellowed greenhouse glass (ClearGlass with a warm tint) in place of the blue-tinted ClearGlass,
+which warmed the darks. Light layer (North, mean of 16 frames): area > 0.08 went from 11.3% to 2.1%, and the summed light from 1708 to 638.
+Stats: medL 0.28, p95L 0.58, >0.7% 1.2, localC 0.049, R-B(dark) +0.047 (was +0.006).

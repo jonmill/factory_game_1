@@ -30,6 +30,19 @@ public static partial class Models
     /// <summary>Seed pod shells: a pale husk.</summary>
     private static Material BioIncubatorPod => Palette.Weathered(new Color(0.55f, 0.6f, 0.38f), 0f, 0.5f, rust: 0f, grime: 0.3f, streaks: 0f, wear: 0.6f, wearColor: new Color(0.82f, 0.86f, 0.62f));
 
+    private static readonly System.Lazy<StandardMaterial3D> BioIncubatorGlassCache = new System.Lazy<StandardMaterial3D>(BioIncubatorWarmGlass);
+
+    /// <summary>Old greenhouse glass, yellowed and dusty: the clear glass with a warm tint, so the vault's darks stay warm.</summary>
+    private static Material BioIncubatorGlass => BioIncubatorGlassCache.Value;
+
+    private static StandardMaterial3D BioIncubatorWarmGlass()
+    {
+        StandardMaterial3D m = (StandardMaterial3D)((StandardMaterial3D)Palette.ClearGlass).Duplicate();
+        m.AlbedoColor = new Color(0.46f, 0.38f, 0.22f, 0.45f);
+
+        return m;
+    }
+
     private static void BioIncubatorBuild(Kit k, Color accent)
     {
         BioIncubatorVault(k, accent);
@@ -99,7 +112,7 @@ public static partial class Models
         {
             float tz = zc + (t * 0.19f);
             k.Slab(x0 + 0.14f, tz - 0.1f, len - 0.28f, 0.2f, 0.05f, Palette.Steel, y0);
-            k.Slab(x0 + 0.16f, tz - 0.08f, len - 0.32f, 0.16f, 0.006f, Palette.Glow(accent, 0.35f), y0 + 0.05f);
+            k.Slab(x0 + 0.16f, tz - 0.08f, len - 0.32f, 0.16f, 0.006f, Palette.Glow(accent, 0.2f), y0 + 0.05f);
             int n = 12;
             for (int i = 0; i < n; i++)
             {
@@ -114,7 +127,15 @@ public static partial class Models
         // Grow lamp bar under the ridge, pulsing.
         float ly = y0 + r - 0.08f;
         k.Box(new Vector3((x0 + x1) / 2, ly + 0.02f, zc), new Vector3(len - 0.2f, 0.025f, 0.06f), Palette.HullDark);
-        k.Box(new Vector3((x0 + x1) / 2, ly, zc), new Vector3(len - 0.24f, 0.015f, 0.035f), Palette.Glow(new Color(0.9f, 1f, 0.8f), 0.9f + (0.5f * pulse)));
+        // Short lamp modules rather than one long tube, so the light stays inside the vault instead of spilling
+        // a wide halo over the ground.
+        const int lamps = 11;
+        float pitch = (len - 0.24f) / lamps;
+        for (int i = 0; i < lamps; i++)
+        {
+            k.Box(new Vector3(x0 + 0.12f + ((i + 0.5f) * pitch), ly, zc), new Vector3(pitch - 0.018f, 0.015f, 0.035f), Palette.Glow(new Color(0.9f, 1f, 0.8f), 0.9f + (0.5f * pulse)));
+        }
+
         k.Light(new Vector3(x0 + (len * 0.3f), ly - 0.12f, zc), new Color(0.85f, 1f, 0.75f), 0.42f, 0.06f + (0.04f * pulse));
         k.Light(new Vector3(x0 + (len * 0.7f), ly - 0.12f, zc), new Color(0.85f, 1f, 0.75f), 0.42f, 0.06f + (0.04f * pulse));
 
@@ -124,7 +145,7 @@ public static partial class Models
         {
             float th = (i + 0.5f) * Mathf.Pi / segs;
             Vector3 at = new Vector3((x0 + x1) / 2, y0 + (Mathf.Sin(th) * r), zc + (Mathf.Cos(th) * r));
-            k.Box(at, new Vector3(len - 0.1f, 0.012f, 2 * r * Mathf.Sin(Mathf.Pi / (2 * segs)) * 1.02f), i == 0 || i == segs - 1 ? Palette.HullDark : Palette.ClearGlass, Pitch((Mathf.Pi / 2) - th));
+            k.Box(at, new Vector3(len - 0.1f, 0.012f, 2 * r * Mathf.Sin(Mathf.Pi / (2 * segs)) * 1.02f), i == 0 || i == segs - 1 ? Palette.HullDark : BioIncubatorGlass, Pitch((Mathf.Pi / 2) - th));
         }
 
         // A canvas shade cloth drawn over the north slope of the east half, its roller at the ridge.
@@ -209,8 +230,8 @@ public static partial class Models
         k.Cyl(c + new Vector3(0, yb, 0), r - 0.06f, 0.06f, Palette.HullDark, r, 28);
         k.Cyl(c + new Vector3(0, yb + 0.06f, 0), r, yg0 - yb - 0.06f, Palette.Hull, -1, 28);
         k.Cyl(c + new Vector3(0, yg0 - 0.03f, 0), r + 0.02f, 0.05f, Palette.Steel, -1, 28);
-        k.Cyl(c + new Vector3(0, yg0, 0), r - 0.05f, yg1 - yg0 - 0.08f, Palette.Glow(accent, 0.7f), -1, 24);
-        k.Cyl(c + new Vector3(0, yg0, 0), r - 0.01f, yg1 - yg0, Palette.ClearGlass, -1, 28);
+        k.Cyl(c + new Vector3(0, yg0, 0), r - 0.05f, yg1 - yg0 - 0.08f, Palette.Glow(accent, 0.2f), -1, 24);
+        k.Cyl(c + new Vector3(0, yg0, 0), r - 0.01f, yg1 - yg0, BioIncubatorGlass, -1, 28);
         k.Cyl(c + new Vector3(0, yg1 - 0.02f, 0), r + 0.02f, 0.05f, Palette.Steel, -1, 28);
         k.Cyl(c + new Vector3(0, yg1 + 0.03f, 0), r, yt - yg1 - 0.03f, Palette.HullDark, -1, 28);
         k.Cyl(c + new Vector3(0, yt, 0), r + 0.015f, 0.04f, Palette.Hull, -1, 28);

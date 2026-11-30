@@ -45,9 +45,19 @@ public static partial class Models
         // Lid: planked timber in an iron rim, overhanging the box, half of it a salvaged lander hull panel.
         const float ly = yt + 0.01f;
         k.Slab(x0 - 0.035f, z0 - 0.03f, x1 - x0 + 0.07f, z1 - z0 + 0.06f, 0.035f, Palette.DarkIron, yt);
-        k.Slab(x0 - 0.02f, z0 - 0.015f, x1 - x0 + 0.04f, z1 - z0 + 0.03f, 0.045f, Palette.Timber, ly);
+        // The lid boards are old, sun-darkened timber, so the most numerous building isn't the brightest thing on
+        // screen; dark grooves between the boards break the flat area up.
+        Material lidWood = Palette.Weathered(new Color(0.3f, 0.2f, 0.12f), 0f, 0.9f, rust: 0f, grime: 0.65f, streaks: 0.45f, wear: 0.45f, wearColor: new Color(0.62f, 0.47f, 0.3f));
+        k.Slab(x0 - 0.02f, z0 - 0.015f, x1 - x0 + 0.04f, z1 - z0 + 0.03f, 0.045f, lidWood, ly);
         float top = ly + 0.045f;
-        k.Slab(x0 - 0.005f, z0, 0.36f, 0.34f, 0.022f, Palette.Hull, top);
+        foreach (float gx in new[] { 0.29f, 0.43f, 0.57f, 0.71f })
+        {
+            k.Slab(gx - 0.011f, z0 - 0.015f, 0.022f, z1 - z0 + 0.03f, 0.004f, Palette.DarkIron, top);
+        }
+
+        // The salvaged hull panel, grimy and dulled, its edges rubbed bright.
+        Material lidHull = Palette.Weathered(new Color(0.36f, 0.34f, 0.3f), 0.08f, 0.6f, rust: 0.15f, grime: 0.75f, streaks: 0.5f, wear: 0.8f, panel: 0.5f, wearColor: new Color(0.82f, 0.8f, 0.76f));
+        k.Slab(x0 - 0.005f, z0, 0.36f, 0.34f, 0.022f, lidHull, top);
         k.Rivets(new Vector3(x0 + 0.03f, top + 0.022f, z0 + 0.03f), new Vector3(x0 + 0.32f, top + 0.022f, z0 + 0.03f), 4, 0.022f, Palette.DarkIron);
         k.Rivets(new Vector3(x0 + 0.33f, top + 0.022f, z0 + 0.08f), new Vector3(x0 + 0.33f, top + 0.022f, z0 + 0.31f), 3, 0.022f, Palette.DarkIron);
 
@@ -63,6 +73,16 @@ public static partial class Models
         {
             k.Slab(x0 - 0.02f, bz - 0.025f, x1 - x0 + 0.04f, 0.05f, 0.025f, Palette.DarkIron, top + (bz < 0.5f ? 0.022f : 0f));
             k.Rivets(new Vector3(x0 + 0.03f, top + 0.05f, bz), new Vector3(x1 - 0.03f, top + 0.05f, bz), 5, 0.022f, Palette.Steel);
+        }
+
+        // An iron strap running front to back down the east boards, bolted, and strap-hinge leaves reaching
+        // onto the lid from the back hinges.
+        k.Slab(0.75f, z0 - 0.02f, 0.05f, z1 - z0 + 0.04f, 0.016f, Palette.Iron, top);
+        k.Rivets(new Vector3(0.775f, top + 0.02f, z0 + 0.04f), new Vector3(0.775f, top + 0.02f, z1 - 0.04f), 4, 0.022f, Palette.Steel);
+        foreach (float hx in new[] { 0.3f, 0.7f })
+        {
+            k.Slab(hx - 0.025f, z0 - 0.04f, 0.05f, 0.12f, 0.03f, Palette.DarkIron, top);
+            k.Cyl(new Vector3(hx, top + 0.03f, z0 + 0.05f), 0.014f, 0.01f, Palette.Steel, -1, 6);
         }
 
         // A chalk tally of what is inside, scrawled on the lid boards between the battens.
@@ -87,6 +107,7 @@ public static partial class Models
 
         // Hasp and padlock on the front, off-centre, with the tally tag (accent) hanging from it.
         const float hx2 = 0.58f;
+        k.Slab(hx2 - 0.03f, z1 - 0.1f, 0.06f, 0.13f, 0.012f, Palette.Steel, top);
         k.Box(new Vector3(hx2, ly - 0.03f, z1 + 0.04f), new Vector3(0.08f, 0.12f, 0.02f), Palette.Steel);
         k.Box(new Vector3(hx2, yt - 0.12f, z1 + 0.035f), new Vector3(0.05f, 0.03f, 0.03f), Palette.Steel);
         k.Ring(new Vector3(hx2, yt - 0.135f, z1 + 0.06f), 0.012f, 0.03f, Palette.Steel, new Basis(Vector3.Right, Mathf.Pi / 2));

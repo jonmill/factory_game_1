@@ -42,3 +42,12 @@ None: storage does not work. Frame 0 is the only frame.
 
 The south face is ambient-lit (sun from the north-west) and reads as a dark band under the lit lid; the
 lid carries the identity.
+
+## Tuning pass (2026-11-30)
+
+The chest is the most numerous building, and its pale lid was the brightest flat area on screen. The lid boards are
+now sun-darkened timber with dark grooves between them, and the salvaged hull panel is dulled with grime but keeps
+bright worn edges. The lid also gained an iron strap running front to back on the east boards, strap-hinge leaves
+from the back hinges, and a steel hasp plate on the front edge. The chalk tally, steel corner caps, grab lip and
+lifting eye stay as the bright accents.
+Stats: medL 0.30 (was 0.35), p95L 0.56 (was 0.61), >0.7% 2.5, localC 0.060, R-B(dark) +0.080.

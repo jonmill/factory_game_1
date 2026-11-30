@@ -71,3 +71,13 @@ passenger climber and (when lit) the beacons. A Vapor puff comes from the radiat
 ## Final stats
 
 medL 0.27, p95L 0.59, >0.7% 1.4, localC 0.046, R-B(dark) +0.041, shadowA 255.
+
+## Tuning pass (2026-11-30)
+
+Removed the violet haze round the core and substation and the white pool under the terminal. The core's plasma
+bands are now rings of 18 short segments, and each substation column is a stack of 9 beads. Each piece is under the
+0.16-tile size at which a glow part spills its own wide light, so the glow stays at full strength without lighting
+the ground around it. The hand-placed lights are now range 0.5, energy 0.4–0.45 (were 1.4/0.9, 1.0/0.6, 0.8/0.6),
+and the terminal windows are slightly smaller (0.10 × 0.11) so they stop spilling light. Light layer
+(North, mean of 16 frames): area > 0.08 went from 8.3% to 1.8%, and the summed light from 4023 to 1239. Colour stats are unchanged:
+medL 0.27, p95L 0.59, >0.7% 1.4, localC 0.046, R-B(dark) +0.041.
