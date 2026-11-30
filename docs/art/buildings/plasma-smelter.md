@@ -1,47 +1,63 @@
 # Plasma Smelter (`plasma-smelter`)
 
 Stellar-age furnace, 2×2, electric (500 kW). Successor to the Burner Smelter (brick tower, firebox) and the
-Arc Smelter (round tilting pot with electrodes); same job (ore in, molten metal, ingots out).
+Arc Smelter (big round pot with electrodes through its lid); same job (ore in, molten metal, ingots out).
+
+Revision (2026-11-30): the first version was a horizontal coil-wrapped glass tube with a tower, which read as
+the Assembler Mk3. It is now built around an open, tilting crucible, so it reads as a smelter and has no
+horizontal coil drum.
 
 ## Concept
-A horizontal magnetic-bottle furnace. Ore drops from a hopper on the west head housing into a long glass
-containment tube lying east-west on two heavy saddles. A rope of white-violet plasma, wound by a twisting
-double helix of violet filaments, runs the length of the tube, pinched by three copper coil packs. Molten
-metal is tapped from the tube's belly into a sloping trough that runs north into an ingot mould tray (the
-output, north face, column 0: newest ingot glowing, the next cooling red, the oldest polished). A coil-driver
-tower stands on the east end, fed by a capacitor rack at the north-east and the grid cable; copper bus bars
-run from it over the tube into each coil clamp. A coolant radiator with a fan sits south-east, piped up to
-the coils; the operator cabinet stands south-west.
+A foundry cell. An open ceramic crucible hangs on north-south trunnions between two A-frame stands and tips
+west to pour. A plasma torch, carried on a cantilever boom from a braced mast on the east, points straight
+down into the melt. Where the violet jet strikes, the melt shows a violet hot spot inside a ring of orange metal.
+Ore comes in from the west: a funnel hopper at the south-west feeds an inclined screw feeder that lifts the ore
+over the crucible's rim. Molten metal runs from the spout into a ceramic-lined launder that slopes north to a
+casting chain of open ingot moulds along the north face. The moulds step west under the pour, fill, and cool
+from orange to red to polished steel. The finished ingots leave at the west end of the chain, on column 0 of the
+north face (the output side). A finned torch transformer at the south-east is cabled into the mast. The operator
+cabinet stands at the south, in front of the crucible.
 
-Silhouette: a lying capsule (unlike the burner's tower or the arc smelter's round pot), with the tall copper
-coil tower (E, to y≈1.9) and the hopper funnel (W) as protrusions; ground shows between the cabinet and the
-radiator on the south and around the north fittings.
+Silhouette: an inverted L made by the mast and boom (to y≈1.8), the round crucible visibly tipped toward the west,
+the hopper's disc, and the low mould chain behind them. Protrusions: the boom and torch, the hopper, the launder
+and the screw feeder. Ground shows under the hopper, between the stands and around the transformer.
 
 ## Parts by tier
-- Big forms: glass containment tube with coil packs; coil-driver tower.
-- Attachments: west head housing with hatch and hopper; polished bolted flanges; copper torch collar; two
-  saddles on footings; bus bars and clamp standoffs; tie rods; capacitor rack (3 cans, cables); tap nozzle,
-  trough and mould tray; radiator with deck and fan; coolant pipes and valve; cabinet with screen, lamps,
-  gauge; grid cable; hazard plates.
-- Fasteners: flange bolt rings (24), rivet rows on saddles, housings, tower, radiator, mould tray, cabinet;
-  anchor bolts; ~300 parts total.
+- Big forms: tilting crucible (ceramic shell, steel cage, two bands, 8 staves, lip ring, spout); torch mast and boom.
+- Attachments: two A-frame trunnion stands with bearing blocks; trunnion shaft and caps; sector gear and spokes on
+  the south trunnion; tilt motor with a turning pinion; torch carriage, polished barrel, three copper field rings
+  with pulse lamps, nozzle; power cable and coolant hoses along the boom; ladder, vent and hazard plate on the
+  mast; launder on two props; mould chain (rails, legs, sprocket drums, 8 moulds); hopper on four legs with a
+  heap of ore; screw feeder with flange collars, a drive box and a drop spout; transformer with fins, three
+  copper bushings and load lamps; grid feed; cabinet with screen, lamps and gauge.
+- Fasteners: rivet rows on the mast corners (18), boom, rails, launder, bearing blocks, transformer and cabinet;
+  bolt circle on the mast head; anchor bolts on the stands; concrete footings under every leg.
 
 ## Palette
-Stellar dark hull (warm deep grey composite, pale worn edges), polished steel (flanges, tie rods, crown,
-clamp caps, cold ingot), Copper (coils, stack, bus bars, collar), ClearGlass tube, Concrete footings,
-DarkIron/Iron/Rust for hopper and ore, Hazard plates, slate coolant paint. Accent #c080ff only on the plasma
-filaments, coil pulse lamps, discharge tip and cabinet screen.
+Stellar dark hull (warm deep grey composite, pale worn edges) for the mast, boom, stands, cabinet and transformer.
+Scorched dark ceramic for the crucible and the launder lining. Polished steel for the boom rails, trunnion caps,
+torch barrel, hopper rim and cold ingots. Copper for the torch field rings and bushings. DarkIron, Iron and Rust
+for the cage, moulds, hopper and ore. Concrete footings. Slate coolant hose. Hazard plates on the mast, motor,
+hopper and transformer.
+Glow colours: deep blue-violet plasma (0.42, 0.18, 1) with a pale violet core (0.6, 0.42, 1), kept blue of magenta
+so the core reads violet over the orange melt instead of pinkish-white. Molten metal is red-orange, with only the
+stream and the newest ingot at full heat. The accent #c080ff is used only on the torch pulse lamps, the
+transformer load lamps and the cabinet screen and lamps.
 
 ## Animation (16 frames, 12 fps)
-- Plasma helix turns once a loop; its radius breathes twice a loop.
-- Coil pulse lamps: a drive wave runs along the three coils twice a loop (quantised).
-- Radiator fan: four blades, one turn a loop.
-- Pour from the tap swells four times a loop.
-- Discharge spark off the tower crown on a 5-frame beat; cabinet lamps on 3- and 8-frame beats.
+- Crucible rocks on its trunnions once a loop (tilt 0.36–0.52 rad west). The pour stream swells as it tips and
+  the sector gear turns with it.
+- The tilt motor's pinion turns twice a loop.
+- The mould chain steps one mould pitch (0.2) west per loop, so the loop closes. Each ingot's heat is set by
+  where it is along the chain, and the sprocket drums turn once.
+- Ore rides up the screw feeder two pitches per loop.
+- Plasma jet length and hot-spot size pulse three times a loop (quantised). The torch field-ring lamps chase.
+- Transformer load lamps step every 4 frames. Cabinet bars follow the pulse, and its lamps run on 3- and 8-frame beats.
 
 ## Lights and emitters
-- Violet light low on the south side of the tube (lights ground and front), range 1.1, energy 0.6.
-- Fire light over the mould tray. Puffs: Vapor over the radiator fan, Sparks at the tap.
+- A violet light over the melt (range 1.0, energy 0.35), and a fire light over the pour into the moulds (range
+  1.0, energy 0.9).
+- Puffs: Sparks at the jet's strike point, Steam where the metal meets the mould.
 
 ## Final stats
-medL 0.24 · p95L 0.63 · >0.7% 1.2% · localC 0.057 · R-B(dark) +0.037
+medL 0.22 · p95L 0.61 · >0.7% 2.3% · localC 0.068 · R-B(dark) +0.028
