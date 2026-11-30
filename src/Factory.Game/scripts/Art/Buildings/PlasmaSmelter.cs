@@ -4,361 +4,418 @@ namespace Factory.Game.Art;
 
 public static partial class Models
 {
-    /// <summary>The Plasma Smelter: a horizontal glass containment tube pinched by copper coils, a capacitor tower feeding it, ingots cast to the north.</summary>
-    private static ModelDef PlasmaSmelterModel => new("plasma-smelter", 2, 2, 2.0f, PlasmaSmelterBuild, Frames: 16, Fps: 12, Glows: true, Reach: 1.4f, Puffs: [(new Vector3(1.5f, 0.85f, 1.7f), Emit.Vapor), (new Vector3(0.9f, 0.3f, 0.66f), Emit.Sparks)]);
+    /// <summary>The Plasma Smelter: a tilting crucible on trunnion stands under a cantilevered plasma torch, pouring down a launder into a chain of ingot moulds on the north.</summary>
+    private static ModelDef PlasmaSmelterModel => new("plasma-smelter", 2, 2, 1.85f, PlasmaSmelterBuild, Frames: 16, Fps: 12, Glows: true, Reach: 1.4f, Puffs: [(new Vector3(0.8f, 0.92f, 1.03f), Emit.Sparks), (new Vector3(0.42f, 0.32f, 0.34f), Emit.Steam)]);
 
-    /// <summary>Height of the containment tube's axis.</summary>
-    private const float PlasmaSmelterY = 0.66f;
+    /// <summary>The crucible's trunnion axis (north-south) runs through this point.</summary>
+    private static readonly Vector3 _plasmaSmelterPivot = new Vector3(0.86f, 0.66f, 1.0f);
 
-    /// <summary>Depth (z) of the containment tube's axis.</summary>
-    private const float PlasmaSmelterZ = 1.02f;
+    /// <summary>The crucible's mouth (top rim) radius and its height above the trunnions.</summary>
+    private const float PlasmaSmelterMouthR = 0.3f, PlasmaSmelterRimY = 0.2f;
 
-    /// <summary>West and east ends of the glass tube.</summary>
-    private const float PlasmaSmelterX0 = 0.34f, PlasmaSmelterX1 = 1.5f;
+    /// <summary>Where the launder pours into the mould chain (x).</summary>
+    private const float PlasmaSmelterPourX = 0.42f;
 
-    /// <summary>Where the coil packs sit along the tube.</summary>
-    private static readonly float[] _plasmaSmelterCoils = [0.6f, 0.92f, 1.24f];
+    /// <summary>Where the mould chain's top runs.</summary>
+    private const float PlasmaSmelterMouldY = 0.24f;
+
+    /// <summary>Centre line (z) of the mould chain along the north face.</summary>
+    private const float PlasmaSmelterMouldZ = 0.3f;
+
+    /// <summary>Spacing of the moulds on the chain; the chain moves one pitch west per loop.</summary>
+    private const float PlasmaSmelterPitch = 0.2f;
 
     /// <summary>Stellar dark hull: deep warm grey composite, worn pale at the edges.</summary>
     private static Material PlasmaSmelterHull => Palette.Weathered(new Color(0.2f, 0.185f, 0.17f), 0.5f, 0.4f, rust: 0.04f, grime: 0.45f, streaks: 0.35f, wear: 0.75f, panel: 0.5f, wearColor: new Color(0.7f, 0.68f, 0.64f));
 
-    /// <summary>Polished steel for flanges, rails and the tower's crown.</summary>
+    /// <summary>Polished steel for collars, rails, trunnion caps and cold ingots.</summary>
     private static Material PlasmaSmelterPolished => Palette.Weathered(new Color(0.84f, 0.82f, 0.78f), 0.6f, 0.25f, rust: 0f, grime: 0.15f, streaks: 0.1f, wear: 0.6f);
+
+    /// <summary>The crucible's refractory shell: a scorched pale ceramic, sooty and streaked.</summary>
+    private static Material PlasmaSmelterCeramic => Palette.Weathered(new Color(0.38f, 0.35f, 0.31f), 0f, 0.8f, rust: 0.15f, grime: 0.75f, streaks: 0.7f, wear: 0.35f, panel: 0.3f, wearColor: new Color(0.78f, 0.75f, 0.7f), rustColor: new Color(0.16f, 0.12f, 0.1f));
 
     /// <summary>Flat black for holes and screens.</summary>
     private static Material PlasmaSmelterBlack => Palette.Paint(new Color(0.04f, 0.035f, 0.035f), 0, 1);
 
-    /// <summary>A point on the tube's axis.</summary>
-    private static Vector3 PlasmaSmelterAxis(float x) => new Vector3(x, PlasmaSmelterY, PlasmaSmelterZ);
+    /// <summary>The plasma: a deep blue-violet, so it stays violet over the orange melt instead of going pink.</summary>
+    private static Color PlasmaSmelterViolet => new Color(0.42f, 0.18f, 1f);
 
-    /// <summary>How hard coil <paramref name="i"/> is driven this frame: a pulse runs east to west twice a loop.</summary>
-    private static float PlasmaSmelterPulse(Kit k, int i) => Mathf.Snapped(0.5f + (0.5f * Mathf.Cos((k.Spin * 2) + (i * 1.3f))), 0.25f);
+    /// <summary>The plasma's hottest core: a paler violet, still clearly blue of magenta.</summary>
+    private static Color PlasmaSmelterCore => new Color(0.6f, 0.42f, 1f);
+
+    /// <summary>Molten metal colour.</summary>
+    private static Color PlasmaSmelterMolten => new Color(1f, 0.52f, 0.16f);
+
+    /// <summary>The crucible's tilt toward the west this frame: it rocks forward and back once a loop.</summary>
+    private static float PlasmaSmelterTilt(Kit k) => 0.44f + (0.08f * Mathf.Sin(k.Spin));
+
+    /// <summary>How hard the torch is driven this frame (quantised), pulsing three times a loop.</summary>
+    private static float PlasmaSmelterPulse(Kit k, float offset = 0) => Mathf.Snapped(0.5f + (0.5f * Mathf.Cos((k.Spin * 3) + offset)), 0.25f);
 
     private static void PlasmaSmelterBuild(Kit k, Color accent)
     {
-        PlasmaSmelterSaddles(k);
-        PlasmaSmelterTube(k, accent);
-        PlasmaSmelterEnds(k);
-        PlasmaSmelterTower(k, accent);
-        PlasmaSmelterCasting(k);
-        PlasmaSmelterRadiator(k);
+        PlasmaSmelterStands(k);
+        PlasmaSmelterCrucible(k);
+        PlasmaSmelterMoulds(k);
+        PlasmaSmelterColumn(k, accent);
+        PlasmaSmelterHopper(k);
+        PlasmaSmelterPower(k, accent);
         PlasmaSmelterCabinet(k, accent);
     }
 
-    /// <summary>Two heavy saddles on concrete footings carrying the tube.</summary>
-    private static void PlasmaSmelterSaddles(Kit k)
+    /// <summary>Two A-frame trunnion stands (north and south of the crucible) on concrete footings, the tilt motor on the south one.</summary>
+    private static void PlasmaSmelterStands(Kit k)
     {
-        foreach (float x in new[] { 0.64f, 1.2f })
+        Vector3 p = _plasmaSmelterPivot;
+        foreach (float z in new[] { p.Z - 0.36f, p.Z + 0.36f })
         {
-            k.Slab(x - 0.1f, PlasmaSmelterZ - 0.36f, 0.2f, 0.72f, 0.06f, Palette.Concrete);
-            k.Box(new Vector3(x, 0.08f, PlasmaSmelterZ), new Vector3(0.14f, 0.05f, 0.66f), Palette.DarkIron);
-            k.Box(new Vector3(x, 0.26f, PlasmaSmelterZ), new Vector3(0.1f, 0.32f, 0.5f), PlasmaSmelterHull);
+            k.Slab(p.X - 0.34f, z - 0.08f, 0.68f, 0.16f, 0.05f, Palette.Concrete);
+            k.Box(new Vector3(p.X, 0.07f, z), new Vector3(0.62f, 0.04f, 0.11f), Palette.DarkIron);
             foreach (float s in new[] { -1f, 1f })
             {
-                // Gussets flaring out to the feet, and anchor bolts.
-                k.Box(new Vector3(x, 0.2f, PlasmaSmelterZ + (s * 0.27f)), new Vector3(0.06f, 0.2f, 0.08f), PlasmaSmelterHull, Pitch(s * 0.5f));
-                k.Cyl(new Vector3(x - 0.05f, 0.06f, PlasmaSmelterZ + (s * 0.3f)), 0.022f, 0.03f, Palette.Steel, -1, 6);
-                k.Cyl(new Vector3(x + 0.05f, 0.06f, PlasmaSmelterZ + (s * 0.3f)), 0.022f, 0.03f, Palette.Steel, -1, 6);
+                Vector3 foot = new Vector3(p.X + (s * 0.27f), 0.08f, z);
+                k.Rod(foot, new Vector3(p.X + (s * 0.05f), p.Y - 0.04f, z), 0.04f, PlasmaSmelterHull, 8);
+                k.Cyl(new Vector3(foot.X + (s * 0.02f), 0.05f, z - 0.04f), 0.022f, 0.03f, Palette.Steel, -1, 6);
+                k.Cyl(new Vector3(foot.X + (s * 0.02f), 0.05f, z + 0.04f), 0.022f, 0.03f, Palette.Steel, -1, 6);
             }
 
-            k.Rivets(new Vector3(x + 0.052f, 0.36f, PlasmaSmelterZ - 0.18f), new Vector3(x + 0.052f, 0.36f, PlasmaSmelterZ + 0.18f), 4, 0.022f, Palette.Steel);
+            // Cross tie and the bearing block.
+            k.Box(new Vector3(p.X, 0.32f, z), new Vector3(0.36f, 0.04f, 0.05f), PlasmaSmelterHull);
+            k.Box(new Vector3(p.X, p.Y - 0.02f, z), new Vector3(0.16f, 0.12f, 0.12f), Palette.DarkIron);
+            k.Box(new Vector3(p.X, p.Y + 0.05f, z), new Vector3(0.17f, 0.025f, 0.13f), PlasmaSmelterPolished);
+            k.Rivets(new Vector3(p.X - 0.06f, p.Y + 0.07f, z + 0.04f), new Vector3(p.X + 0.06f, p.Y + 0.07f, z + 0.04f), 2, 0.022f, Palette.Steel);
+            k.Rivets(new Vector3(p.X - 0.06f, p.Y - 0.02f, z + 0.065f), new Vector3(p.X + 0.06f, p.Y - 0.02f, z + 0.065f), 3, 0.022f, Palette.Steel);
         }
+
+        // Tilt motor under the south trunnion, its pinion meshing with the crucible's sector gear.
+        float mz = p.Z + 0.48f;
+        k.Box(new Vector3(p.X + 0.14f, p.Y - 0.3f, mz), new Vector3(0.18f, 0.13f, 0.11f), PlasmaSmelterHull);
+        k.Rod(new Vector3(p.X + 0.05f, p.Y - 0.3f, mz), new Vector3(p.X + 0.24f, p.Y - 0.3f, mz), 0.05f, Palette.DarkIron, 12);
+        k.Box(new Vector3(p.X + 0.14f, p.Y - 0.3f, mz + 0.06f), new Vector3(0.1f, 0.04f, 0.012f), Palette.Hazard);
+        k.Box(new Vector3(p.X + 0.14f, (p.Y - 0.37f) / 2, mz), new Vector3(0.05f, p.Y - 0.37f, 0.05f), PlasmaSmelterHull);
+        Kit pinion = k.Group(new Vector3(p.X + 0.05f, p.Y - 0.22f, mz), Pitch(Mathf.Pi / 2) * new Basis(Vector3.Up, k.Spin * 2));
+        pinion.Cyl(new Vector3(0, -0.02f, 0), 0.05f, 0.04f, Palette.Steel, -1, 8);
     }
 
-    /// <summary>The glass tube with the plasma rope inside, pinched by copper coil packs on clamps.</summary>
-    private static void PlasmaSmelterTube(Kit k, Color accent)
+    /// <summary>The crucible on its trunnions, tipped west to pour into the launder; a ring of molten metal round a violet hot spot where the torch strikes.</summary>
+    private static void PlasmaSmelterCrucible(Kit k)
     {
-        Vector3 a = PlasmaSmelterAxis(PlasmaSmelterX0), b = PlasmaSmelterAxis(PlasmaSmelterX1);
-        Color hot = new Color(0.94f, 0.86f, 1f);
+        Vector3 p = _plasmaSmelterPivot;
+        float tilt = PlasmaSmelterTilt(k);
+        Basis tb = Roll(tilt);
+        Kit c = k.Group(p, tb);
+        const float r = PlasmaSmelterMouthR, top = PlasmaSmelterRimY;
 
-        // The plasma: a white-violet core and a twisted double helix of filaments turning round it once a loop.
-        k.Rod(a, b, 0.065f, Palette.Glow(hot, 2.2f), 12);
-        for (int s = 0; s < 2; s++)
+        // Shell: a tapered pot of scorched ceramic in a steel cage, a polished lip ring and a pour spout to the west.
+        c.Cyl(new Vector3(0, -0.3f, 0), r * 0.62f, 0.06f, Palette.DarkIron, r * 0.72f, 20);
+        c.Cyl(new Vector3(0, -0.25f, 0), r * 0.76f, top + 0.23f, PlasmaSmelterCeramic, r * 0.98f, 24);
+        foreach (float y in new[] { -0.17f, 0.02f })
         {
-            for (int i = 0; i < 16; i++)
-            {
-                float t = (i + 0.5f) / 16f;
-                float ang = (t * Mathf.Tau * 2) + k.Spin + (s * Mathf.Pi);
-                float r = 0.11f + (0.03f * Mathf.Sin((t * Mathf.Tau * 3) - (k.Spin * 2)));
-                Vector3 p = a.Lerp(b, t) + new Vector3(0, Mathf.Sin(ang) * r, Mathf.Cos(ang) * r);
-                k.Ball(p, 0.05f, Palette.Glow(accent, 1.6f));
-            }
+            float rr = r * (0.8f + ((y + 0.25f) / 0.45f * 0.18f));
+            c.Ring(new Vector3(0, y, 0), rr - 0.005f, rr + 0.03f, Palette.DarkIron);
         }
 
-        k.Rod(a, b, 0.24f, Palette.ClearGlass, 24);
-
-        // Coil packs: four tight copper windings each, a dark clamp band, a pulse lamp on the clamp.
-        for (int i = 0; i < _plasmaSmelterCoils.Length; i++)
-        {
-            Vector3 c = PlasmaSmelterAxis(_plasmaSmelterCoils[i]);
-            for (int w = 0; w < 4; w++)
-            {
-                k.Ring(c + new Vector3(-0.06f + (w * 0.04f), 0, 0), 0.245f, 0.3f, Palette.Copper, Roll(Mathf.Pi / 2));
-            }
-
-            k.Ring(c, 0.27f, 0.33f, PlasmaSmelterHull, Roll(Mathf.Pi / 2));
-            k.Box(c + new Vector3(0, 0.3f, 0), new Vector3(0.12f, 0.06f, 0.14f), PlasmaSmelterHull);
-            k.Box(c + new Vector3(0, 0.335f, 0), new Vector3(0.14f, 0.02f, 0.05f), PlasmaSmelterPolished);
-            k.Ball(c + new Vector3(0, 0.3f, 0.075f), 0.026f, Palette.Glow(accent, 0.6f + (3f * PlasmaSmelterPulse(k, i))));
-            k.Rivets(c + new Vector3(-0.045f, 0.28f, 0.072f), c + new Vector3(0.045f, 0.28f, 0.072f), 2, 0.022f, Palette.Steel);
-        }
-
-        // Steel tie rods along the tube between the flanges, holding the coils square.
-        foreach ((float dy, float dz) in new[] { (0.21f, -0.21f), (-0.21f, 0.21f), (0.21f, 0.21f) })
-        {
-            k.Rod(a + new Vector3(0, dy, dz), b + new Vector3(0, dy, dz), 0.014f, PlasmaSmelterPolished, 6);
-        }
-
-        // Two copper bus bars from the tower westward over the tube, dropping into each clamp.
-        float by = PlasmaSmelterY + 0.46f;
-        foreach (float dz in new[] { -0.05f, 0.05f })
-        {
-            k.Rod(new Vector3(_plasmaSmelterCoils[0] - 0.04f, by, PlasmaSmelterZ + dz), new Vector3(1.62f, by, PlasmaSmelterZ + dz), 0.022f, Palette.Copper, 8);
-        }
-
-        foreach (float x in _plasmaSmelterCoils)
-        {
-            k.Box(new Vector3(x, by - 0.06f, PlasmaSmelterZ), new Vector3(0.05f, 0.1f, 0.16f), Palette.DarkIron);
-            k.Box(new Vector3(x, by + 0.03f, PlasmaSmelterZ), new Vector3(0.04f, 0.03f, 0.16f), PlasmaSmelterPolished);
-        }
-
-        k.Light(new Vector3(0.92f, 0.25f, 1.5f), accent, 1.1f, 0.6f);
-    }
-
-    /// <summary>The torch-and-feed head at the west end: a chamfered housing with the ore hopper on its roof.</summary>
-    private static void PlasmaSmelterEnds(Kit k)
-    {
-        Material hull = PlasmaSmelterHull;
-
-        // Flanges where the tube meets each end, bolted round.
-        foreach ((float x, float dir) in new[] { (PlasmaSmelterX0, -1f), (PlasmaSmelterX1, 1f) })
-        {
-            k.Rod(PlasmaSmelterAxis(x - (dir * 0.02f)), PlasmaSmelterAxis(x + (dir * 0.06f)), 0.3f, PlasmaSmelterPolished, 28);
-            for (int i = 0; i < 12; i++)
-            {
-                float ang = i * Mathf.Tau / 12;
-                k.Ball(PlasmaSmelterAxis(x - (dir * 0.03f)) + new Vector3(0, Mathf.Sin(ang) * 0.26f, Mathf.Cos(ang) * 0.26f), 0.022f, Palette.DarkIron);
-            }
-        }
-
-        // Head housing on a concrete footing, a hatch and a hazard plate on its south face.
-        k.Slab(0.03f, PlasmaSmelterZ - 0.33f, 0.3f, 0.66f, 0.04f, Palette.Concrete);
-        k.Bevel(0.06f, PlasmaSmelterZ - 0.3f, 0.24f, 0.6f, 0.86f, 0.05f, hull, 0.04f);
-        k.Slab(0.04f, PlasmaSmelterZ - 0.32f, 0.28f, 0.64f, 0.035f, Palette.DarkIron, 0.9f);
-        k.Rivets(new Vector3(0.09f, 0.88f, PlasmaSmelterZ + 0.305f), new Vector3(0.27f, 0.88f, PlasmaSmelterZ + 0.305f), 4, 0.022f, Palette.Steel);
-
-        Vector3 hatch = new Vector3(0.18f, 0.46f, PlasmaSmelterZ + 0.305f);
-        k.Box(hatch, new Vector3(0.16f, 0.34f, 0.02f), Palette.DarkIron);
-        k.Box(hatch + new Vector3(0.05f, 0, 0.015f), new Vector3(0.022f, 0.1f, 0.022f), PlasmaSmelterPolished);
-        k.Rivets(hatch + new Vector3(-0.06f, 0.15f, 0.012f), hatch + new Vector3(-0.06f, -0.15f, 0.012f), 4, 0.022f, Palette.Steel);
-        k.Box(new Vector3(0.18f, 0.74f, PlasmaSmelterZ + 0.305f), new Vector3(0.16f, 0.06f, 0.02f), Palette.Hazard);
-
-        // Hopper: a faceted funnel on the roof, ore heaped inside, braced to the housing.
-        Vector3 h = new Vector3(0.18f, 0.935f, PlasmaSmelterZ - 0.04f);
-        k.Cyl(h, 0.08f, 0.1f, Palette.DarkIron, -1, 12);
-        k.Cyl(h + new Vector3(0, 0.1f, 0), 0.08f, 0.26f, Palette.Iron, 0.2f, 8);
-        k.Cyl(h + new Vector3(0, 0.36f, 0), 0.215f, 0.04f, PlasmaSmelterPolished, -1, 8);
-        k.Cyl(h + new Vector3(0, 0.38f, 0), 0.18f, 0.02f, Palette.Paint(new Color(0.3f, 0.22f, 0.17f), 0.1f, 0.9f), -1, 8);
         for (int i = 0; i < 8; i++)
         {
-            float ang = i * 2.4f;
-            float r = 0.03f + (i % 3 * 0.05f);
-            k.Ball(h + new Vector3(Mathf.Cos(ang) * r, 0.4f, Mathf.Sin(ang) * r), 0.035f, i % 2 == 0 ? Palette.Rust : Palette.Iron);
+            float a = (i + 0.5f) * Mathf.Tau / 8;
+            Vector3 lo = new Vector3(Mathf.Cos(a) * r * 0.78f, -0.24f, Mathf.Sin(a) * r * 0.78f);
+            Vector3 hi = new Vector3(Mathf.Cos(a) * r * 0.99f, top - 0.03f, Mathf.Sin(a) * r * 0.99f);
+            c.Rod(lo, hi, 0.018f, Palette.DarkIron, 6);
         }
 
+        c.Ring(new Vector3(0, top, 0), r - 0.035f, r + 0.02f, Palette.Steel);
+        c.Box(new Vector3(-r - 0.04f, top - 0.02f, 0), new Vector3(0.14f, 0.05f, 0.12f), PlasmaSmelterCeramic);
+        c.Box(new Vector3(-r - 0.05f, top - 0.005f, 0), new Vector3(0.13f, 0.02f, 0.05f), Palette.Glow(PlasmaSmelterMolten, 2.4f));
+
+        // Trunnion stubs out to the bearings, with a polished end cap; the sector gear on the south stub.
+        c.Rod(new Vector3(0, 0, -0.38f), new Vector3(0, 0, 0.38f), 0.045f, Palette.DarkIron, 12);
         foreach (float s in new[] { -1f, 1f })
         {
-            k.Rod(h + new Vector3(0, 0.36f, s * 0.19f), new Vector3(h.X, 0.93f, h.Z + (s * 0.22f)), 0.016f, Palette.DarkIron, 6);
+            c.Rod(new Vector3(0, 0, s * 0.25f), new Vector3(0, 0, s * 0.29f), 0.085f, PlasmaSmelterHull, 12);
+            c.Rod(new Vector3(0, 0, s * 0.42f), new Vector3(0, 0, s * 0.45f), 0.06f, PlasmaSmelterPolished, 12);
         }
 
-        // The torch injector: a stepped copper collar from the housing into the tube's west flange.
-        for (int i = 0; i < 3; i++)
+        const float gz = 0.47f;
+        c.Ring(new Vector3(0, 0, gz), 0.13f, 0.17f, Palette.Steel, Pitch(Mathf.Pi / 2));
+        for (int i = 0; i < 10; i++)
         {
-            k.Rod(PlasmaSmelterAxis(0.29f + (i * 0.012f)), PlasmaSmelterAxis(0.302f + (i * 0.012f)), 0.33f - (i * 0.015f), Palette.Copper, 24);
-        }
-    }
-
-    /// <summary>The coil driver tower on the east end (copper coil stack, polished crown, discharge spark) and its capacitor rack to the north.</summary>
-    private static void PlasmaSmelterTower(Kit k, Color accent)
-    {
-        Vector3 t = new Vector3(1.74f, 0, PlasmaSmelterZ);
-        k.Slab(t.X - 0.2f, t.Z - 0.24f, 0.42f, 0.48f, 0.05f, Palette.Concrete);
-        k.Bevel(t.X - 0.17f, t.Z - 0.2f, 0.34f, 0.4f, 0.62f, 0.06f, PlasmaSmelterHull, 0.05f);
-        k.Slab(t.X - 0.19f, t.Z - 0.22f, 0.38f, 0.44f, 0.03f, Palette.DarkIron, 0.67f);
-        k.Rivets(new Vector3(t.X - 0.12f, 0.6f, t.Z + 0.205f), new Vector3(t.X + 0.12f, 0.6f, t.Z + 0.205f), 4, 0.022f, Palette.Steel);
-        k.Vent(new Vector3(t.X, 0.34f, t.Z + 0.205f), 0.22f, 0.22f, Vector3.Back, Palette.DarkIron);
-
-        // The coil stack: copper discs separated by dark insulating fins, tapering upward.
-        float y = 0.7f;
-        for (int i = 0; i < 8; i++)
-        {
-            float r = 0.12f - (i * 0.006f);
-            k.Cyl(new Vector3(t.X, y, t.Z), r + 0.035f, 0.025f, PlasmaSmelterHull, -1, 20);
-            k.Cyl(new Vector3(t.X, y + 0.025f, t.Z), r, 0.085f, Palette.Copper, -1, 20);
-            y += 0.11f;
+            float a = Mathf.Pi + (i * Mathf.Pi / 9);
+            c.Box(new Vector3(Mathf.Cos(a) * 0.18f, Mathf.Sin(a) * 0.18f, gz), new Vector3(0.03f, 0.04f, 0.03f), Palette.Steel, Roll(a));
         }
 
-        k.Cyl(new Vector3(t.X, y, t.Z), 0.04f, 0.1f, PlasmaSmelterPolished, -1, 10);
-        k.Ring(new Vector3(t.X, y + 0.12f, t.Z), 0.09f, 0.17f, PlasmaSmelterPolished);
-        k.Ball(new Vector3(t.X, y + 0.14f, t.Z), 0.065f, PlasmaSmelterPolished);
-
-        // Four tie rods brace the stack to the plinth.
-        foreach ((float dx, float dz) in new[] { (-0.14f, -0.16f), (0.14f, -0.16f), (-0.14f, 0.16f), (0.14f, 0.16f) })
-        {
-            k.Rod(new Vector3(t.X + dx, 0.69f, t.Z + dz), new Vector3(t.X + (dx * 0.35f), y, t.Z + (dz * 0.35f)), 0.012f, Palette.Steel, 6);
-        }
-
-        // A discharge arc off the crown's ring, flashing on a 5-frame beat.
-        int frame = (int)(k.Phase * 16);
-        if (frame % 5 < 2)
-        {
-            float ang = frame * 1.9f;
-            Vector3 from = new Vector3(t.X + (Mathf.Cos(ang) * 0.17f), y + 0.12f, t.Z + (Mathf.Sin(ang) * 0.17f));
-            Vector3 to = from + new Vector3(Mathf.Cos(ang) * 0.1f, 0.08f, Mathf.Sin(ang) * 0.1f);
-            k.Rod(from, to, 0.016f, Palette.Glow(new Color(0.9f, 0.85f, 1f), 4f), 6);
-            k.Ball(to, 0.028f, Palette.Glow(accent, 3f));
-        }
-
-        // The bus bars' standoff off the stack.
-        k.Box(new Vector3(t.X - 0.13f, PlasmaSmelterY + 0.42f, t.Z), new Vector3(0.08f, 0.12f, 0.18f), PlasmaSmelterHull);
-
-        // Capacitor rack at the north-east: three cans on a skid, polished terminal caps, cables to the tower.
-        k.Slab(1.28f, 0.1f, 0.64f, 0.34f, 0.04f, Palette.Concrete);
-        k.Slab(1.3f, 0.12f, 0.6f, 0.3f, 0.05f, Palette.DarkIron, 0.04f);
-        for (int i = 0; i < 3; i++)
-        {
-            Vector3 can = new Vector3(1.4f + (i * 0.2f), 0.09f, 0.27f);
-            k.Cyl(can, 0.085f, 0.36f, PlasmaSmelterHull, -1, 16);
-            k.Cyl(can + new Vector3(0, 0.12f, 0), 0.09f, 0.025f, Palette.DarkIron, -1, 16);
-            k.Cyl(can + new Vector3(0, 0.36f, 0), 0.075f, 0.03f, PlasmaSmelterPolished, -1, 16);
-            k.Cyl(can + new Vector3(0, 0.39f, 0), 0.025f, 0.05f, Palette.Copper, -1, 8);
-            k.Cable(can + new Vector3(0, 0.44f, 0), new Vector3(t.X - 0.05f + (i * 0.05f), 0.6f, t.Z - 0.2f), 0.1f, Palette.Rubber);
-        }
-
-        k.Box(new Vector3(1.6f, 0.22f, 0.43f), new Vector3(0.18f, 0.08f, 0.02f), Palette.Hazard);
-
-        // Grid feed: a cable out of the ground into the rack.
-        k.Cyl(new Vector3(1.94f, 0, 0.1f), 0.05f, 0.04f, Palette.Concrete, -1, 8);
-        k.Pipe(0.03f, Palette.Rubber, new Vector3(1.94f, 0.04f, 0.1f), new Vector3(1.94f, 0.2f, 0.1f), new Vector3(1.88f, 0.2f, 0.2f));
-    }
-
-    /// <summary>The tap under the tube and the casting trough running north into the ingot moulds.</summary>
-    private static void PlasmaSmelterCasting(Kit k)
-    {
-        Color molten = new Color(1f, 0.55f, 0.18f);
-
-        // Tap nozzle under the tube's belly.
-        Vector3 tap = new Vector3(0.92f, PlasmaSmelterY - 0.24f, PlasmaSmelterZ - 0.1f);
-        k.Cyl(tap - new Vector3(0, 0.1f, 0), 0.06f, 0.12f, Palette.DarkIron, 0.08f, 12);
-        float swell = 0.02f + (0.008f * (0.5f + (0.5f * Mathf.Sin(k.Spin * 4))));
-        k.Cyl(new Vector3(tap.X, 0.24f, tap.Z), swell, tap.Y - 0.34f, Palette.Glow(new Color(1f, 0.75f, 0.35f), 3.4f), swell * 0.8f, 8);
-
-        // The trough, sloping north-west down to the moulds, molten metal running in it.
-        Vector3 from = new Vector3(0.92f, 0.24f, PlasmaSmelterZ - 0.1f), to = new Vector3(0.62f, 0.2f, 0.42f);
-        Basis along = Basis.LookingAt(to - from, Vector3.Up);
-        Vector3 mid = (from + to) / 2;
-        k.Box(mid, new Vector3(0.1f, 0.05f, from.DistanceTo(to) + 0.06f), Palette.DarkIron, along);
-        k.Box(mid + new Vector3(0, 0.03f, 0), new Vector3(0.05f, 0.02f, from.DistanceTo(to)), Palette.Glow(molten, 3f), along);
-        k.Rod(new Vector3(0.88f, 0.04f, 0.78f), new Vector3(0.88f, 0.2f, 0.78f), 0.016f, Palette.DarkIron, 6);
-        k.Rod(new Vector3(0.68f, 0.04f, 0.5f), new Vector3(0.68f, 0.17f, 0.5f), 0.016f, Palette.DarkIron, 6);
-
-        // Mould tray on legs at the north face: three moulds, the newest still glowing.
-        k.Slab(0.18f, 0.06f, 0.6f, 0.34f, 0.08f, Palette.DarkIron, 0.1f);
-        foreach ((float x, float z) in new[] { (0.21f, 0.09f), (0.75f, 0.09f), (0.21f, 0.37f), (0.75f, 0.37f) })
-        {
-            k.Cyl(new Vector3(x, 0, z), 0.022f, 0.1f, Palette.Steel, -1, 6);
-        }
-
-        for (int i = 0; i < 3; i++)
-        {
-            float x = 0.3f + (i * 0.18f);
-            k.Slab(x - 0.07f, 0.1f, 0.14f, 0.26f, 0.03f, PlasmaSmelterBlack, 0.18f);
-            Material ingot = i switch
-            {
-                2 => Palette.Glow(molten, 2.6f),
-                1 => Palette.Glow(new Color(0.75f, 0.25f, 0.08f), 1.6f),
-                _ => PlasmaSmelterPolished,
-            };
-            k.Slab(x - 0.055f, 0.12f, 0.11f, 0.22f, 0.025f, ingot, 0.19f);
-        }
-
-        k.Rivets(new Vector3(0.22f, 0.15f, 0.402f), new Vector3(0.74f, 0.15f, 0.402f), 5, 0.022f, Palette.Steel);
-        k.Light(new Vector3(0.66f, 0.45f, 0.5f), _fire, 1.0f, 0.9f);
-    }
-
-    /// <summary>The coil coolant radiator on the south-east: fins in a frame, a fan on top, pipes up to the coils.</summary>
-    private static void PlasmaSmelterRadiator(Kit k)
-    {
-        const float x = 1.12f, z = 1.52f, w = 0.78f, d = 0.38f, h = 0.5f;
-        foreach ((float fx, float fz) in new[] { (x, z), (x + w, z), (x, z + d), (x + w, z + d) })
-        {
-            k.Cyl(new Vector3(fx, 0, fz), 0.035f, 0.05f, Palette.Concrete, -1, 6);
-            k.Box(new Vector3(fx, h / 2, fz), new Vector3(0.045f, h, 0.045f), PlasmaSmelterHull);
-        }
-
-        Material fin = Palette.Weathered(new Color(0.26f, 0.25f, 0.235f), 0.6f, 0.4f, rust: 0.05f, grime: 0.4f, streaks: 0.3f, wear: 0.6f);
-        for (int i = 0; i < 12; i++)
-        {
-            k.Box(new Vector3(x + 0.05f + (i * 0.062f), 0.29f, z + (d / 2)), new Vector3(0.022f, 0.34f, d - 0.04f), fin);
-        }
-
-        foreach (float y in new[] { 0.1f, h })
-        {
-            k.Box(new Vector3(x + (w / 2), y, z), new Vector3(w, 0.04f, 0.04f), PlasmaSmelterHull);
-            k.Box(new Vector3(x + (w / 2), y, z + d), new Vector3(w, 0.04f, 0.04f), PlasmaSmelterHull);
-        }
-
-        k.Rivets(new Vector3(x + 0.06f, h, z + d + 0.022f), new Vector3(x + w - 0.06f, h, z + d + 0.022f), 7, 0.022f, Palette.Steel);
-
-        // A deck plate over the fins, the fan shroud on it, four blades turning once a loop.
-        k.Slab(x - 0.02f, z - 0.02f, w + 0.04f, d + 0.04f, 0.03f, PlasmaSmelterHull, h + 0.02f);
-        k.Rivets(new Vector3(x + 0.02f, h + 0.05f, z + 0.02f), new Vector3(x + 0.02f, h + 0.05f, z + d - 0.02f), 3, 0.022f, Palette.Steel);
-        k.Rivets(new Vector3(x + w - 0.02f, h + 0.05f, z + 0.02f), new Vector3(x + w - 0.02f, h + 0.05f, z + d - 0.02f), 3, 0.022f, Palette.Steel);
-        Vector3 fan = new Vector3(1.5f, h + 0.05f, z + (d / 2));
-        k.Cyl(fan, 0.17f, 0.07f, PlasmaSmelterHull, 0.17f, 20);
-        k.Cyl(fan + new Vector3(0, 0.01f, 0), 0.15f, 0.07f, PlasmaSmelterBlack, -1, 20);
-        Kit rotor = k.Group(fan + new Vector3(0, 0.06f, 0), Yaw(-k.Spin));
         for (int i = 0; i < 4; i++)
         {
-            float a = i * Mathf.Tau / 4;
-            rotor.Box(new Vector3(Mathf.Cos(a) * 0.075f, 0, Mathf.Sin(a) * 0.075f), new Vector3(0.12f, 0.012f, 0.05f), PlasmaSmelterPolished, Yaw(-a) * Pitch(0.4f));
+            float a = (i * Mathf.Tau / 4) + 0.4f;
+            c.Rod(new Vector3(0, 0, gz), new Vector3(Mathf.Cos(a) * 0.14f, Mathf.Sin(a) * 0.14f, gz), 0.016f, Palette.Steel, 6);
         }
 
-        rotor.Cyl(new Vector3(0, -0.01f, 0), 0.035f, 0.03f, Palette.DarkIron, -1, 10);
-        k.Rod(fan + new Vector3(-0.17f, 0.08f, 0), fan + new Vector3(0.17f, 0.08f, 0), 0.01f, Palette.Steel, 4);
+        // The melt: molten metal brimming at the rim, hotter toward the middle, and the violet spot where the plasma strikes.
+        c.Cyl(new Vector3(0, top - 0.02f, 0), r - 0.03f, 0.02f, Palette.Glow(new Color(0.9f, 0.3f, 0.08f), 0.9f), -1, 24);
+        c.Cyl(new Vector3(0, top - 0.012f, 0), r * 0.62f, 0.02f, Palette.Glow(new Color(1f, 0.45f, 0.12f), 1f), -1, 20);
+        float pulse = PlasmaSmelterPulse(k);
+        c.Cyl(new Vector3(0.03f, top - 0.005f, 0.02f), r * (0.36f + (0.06f * pulse)), 0.02f, Palette.Glow(PlasmaSmelterViolet, 2f), -1, 16);
+        c.Cyl(new Vector3(0.03f, top, 0.02f), r * 0.16f, 0.02f, Palette.Glow(PlasmaSmelterCore, 2.2f), -1, 12);
 
-        // Coolant pipes up to the coils.
+        // The pour: a stream from the spout's lip into the launder head, swelling as the crucible tips.
+        Color stream = new Color(1f, 0.7f, 0.28f);
+        Vector3 lip = p + (tb * new Vector3(-r - 0.11f, top, 0));
+        Vector3 head = new Vector3(PlasmaSmelterPourX - 0.03f, 0.5f, p.Z - 0.02f);
+        float w = 0.018f + (0.012f * (Mathf.Sin(k.Spin) + 1) / 2);
+        k.Rod(lip, head + new Vector3(0, 0.03f, 0), w, Palette.Glow(stream, 3.2f), 8);
+        k.Ball(lip, w * 1.2f, Palette.Glow(stream, 3.2f));
+
+        // The launder: a refractory-lined trough sloping north from under the spout to the mould chain, metal running in it.
+        Vector3 end = new Vector3(PlasmaSmelterPourX, PlasmaSmelterMouldY + 0.12f, PlasmaSmelterMouldZ + 0.1f);
+        Basis along = Basis.LookingAt(end - head, Vector3.Up);
+        Vector3 mid = (head + end) / 2;
+        float len = head.DistanceTo(end);
+        k.Box(mid, new Vector3(0.13f, 0.04f, len + 0.08f), Palette.DarkIron, along);
+        k.Box(mid + (along * new Vector3(0.06f, 0.035f, 0)), new Vector3(0.025f, 0.07f, len + 0.08f), PlasmaSmelterCeramic, along);
+        k.Box(mid + (along * new Vector3(-0.06f, 0.035f, 0)), new Vector3(0.025f, 0.07f, len + 0.08f), PlasmaSmelterCeramic, along);
+        k.Box(mid + (along * new Vector3(0, 0.025f, 0)), new Vector3(0.06f, 0.02f, len), Palette.Glow(PlasmaSmelterMolten, 2.4f), along);
+        k.Rivets(head + new Vector3(0.075f, 0.03f, 0.02f), end + new Vector3(0.075f, 0.04f, 0.04f), 5, 0.022f, Palette.Steel);
+        k.Rod(new Vector3(head.X, 0.04f, head.Z - 0.04f), head - new Vector3(0, 0.03f, 0.04f), 0.02f, Palette.DarkIron, 6);
+        k.Rod(new Vector3(mid.X, 0.04f, mid.Z), mid - new Vector3(0, 0.03f, 0), 0.02f, Palette.DarkIron, 6);
+        k.Cyl(new Vector3(head.X, 0, head.Z - 0.04f), 0.035f, 0.03f, Palette.Concrete, -1, 6);
+        k.Cyl(new Vector3(mid.X, 0, mid.Z), 0.035f, 0.03f, Palette.Concrete, -1, 6);
+        Vector3 drop = new Vector3(PlasmaSmelterPourX, PlasmaSmelterMouldY + 0.02f, PlasmaSmelterMouldZ + 0.02f);
+        k.Rod(end + (along * new Vector3(0, 0.02f, -0.04f)), drop, w * 0.8f, Palette.Glow(stream, 3.2f), 8);
+
+        k.Light(new Vector3(p.X - 0.05f, p.Y + 0.45f, p.Z + 0.12f), PlasmaSmelterViolet, 1.0f, 0.35f);
+        k.Light(new Vector3(PlasmaSmelterPourX, 0.45f, PlasmaSmelterMouldZ + 0.2f), _fire, 1.0f, 0.9f);
+    }
+
+    /// <summary>The ingot casting chain along the north face: open moulds stepping west under the pour, filling and cooling as they go.</summary>
+    private static void PlasmaSmelterMoulds(Kit k)
+    {
+        const float x0 = 0.04f, x1 = 1.42f, z = PlasmaSmelterMouldZ, y = PlasmaSmelterMouldY;
+
+        // Frame: two side rails on legs, sprocket drums at each end.
+        foreach (float dz in new[] { -0.16f, 0.16f })
+        {
+            k.Box(new Vector3((x0 + x1) / 2, y - 0.06f, z + dz), new Vector3(x1 - x0, 0.05f, 0.03f), PlasmaSmelterHull);
+            k.Rivets(new Vector3(x0 + 0.1f, y - 0.06f, z + dz + (dz > 0 ? 0.02f : -0.02f)), new Vector3(x1 - 0.1f, y - 0.06f, z + dz + (dz > 0 ? 0.02f : -0.02f)), 7, 0.022f, Palette.Steel);
+            foreach (float x in new[] { x0 + 0.06f, 0.74f, x1 - 0.06f })
+            {
+                k.Box(new Vector3(x, (y - 0.08f) / 2, z + dz), new Vector3(0.04f, y - 0.08f, 0.04f), PlasmaSmelterHull);
+                k.Cyl(new Vector3(x, 0, z + dz), 0.035f, 0.03f, Palette.Concrete, -1, 6);
+            }
+        }
+
+        foreach (float x in new[] { x0 + 0.02f, x1 - 0.02f })
+        {
+            Kit drum = k.Group(new Vector3(x, y - 0.06f, z), Pitch(k.Spin));
+            drum.Rod(new Vector3(0, 0, -0.18f), new Vector3(0, 0, 0.18f), 0.05f, Palette.DarkIron, 8);
+            drum.Box(Vector3.Zero, new Vector3(0.02f, 0.11f, 0.3f), Palette.Steel);
+        }
+
+        // Moulds: a dark iron boat each, the ingot in it hot under the pour and cooling to polished steel westward.
+        float off = k.Phase * PlasmaSmelterPitch;
+        const float pour = PlasmaSmelterPourX;
+        for (int i = -1; i < 8; i++)
+        {
+            float x = x1 - 0.1f - (i * PlasmaSmelterPitch) - off;
+            if (x < x0 + 0.06f || x > x1 - 0.08f)
+            {
+                continue;
+            }
+
+            k.Slab(x - 0.08f, z - 0.13f, 0.16f, 0.26f, 0.05f, Palette.DarkIron, y - 0.04f);
+            k.Slab(x - 0.06f, z - 0.11f, 0.12f, 0.22f, 0.012f, PlasmaSmelterBlack, y + 0.005f);
+            if (x > pour + 0.07f)
+            {
+                continue;
+            }
+
+            float age = Mathf.Clamp((pour - x) / 0.34f, 0, 1);
+            Material ingot = age switch
+            {
+                < 0.25f => Palette.Glow(PlasmaSmelterMolten, 2.8f),
+                < 0.55f => Palette.Glow(new Color(0.85f, 0.3f, 0.08f), 1.8f),
+                < 0.8f => Palette.Glow(new Color(0.5f, 0.15f, 0.05f), 1f),
+                _ => PlasmaSmelterPolished,
+            };
+            k.Slab(x - 0.05f, z - 0.1f, 0.1f, 0.2f, 0.02f, ingot, y + 0.01f);
+        }
+    }
+
+    /// <summary>The torch column on the east: a braced box mast with a cantilever boom carrying the plasma torch down over the crucible.</summary>
+    private static void PlasmaSmelterColumn(Kit k, Color accent)
+    {
+        const float cx = 1.62f, cz = 1.0f, top = 1.55f;
+        Vector3 p = _plasmaSmelterPivot;
+        float tx = p.X - 0.06f;
+
+        // Mast on a footing, riveted corner angles, a ladder on its south face.
+        k.Slab(cx - 0.2f, cz - 0.2f, 0.4f, 0.4f, 0.05f, Palette.Concrete);
+        k.Slab(cx - 0.17f, cz - 0.17f, 0.34f, 0.34f, 0.04f, Palette.DarkIron, 0.05f);
+        k.Bevel(cx - 0.12f, cz - 0.12f, 0.24f, 0.24f, top - 0.09f, 0.04f, PlasmaSmelterHull, 0.09f);
+        foreach ((float dx, float dz) in new[] { (-0.125f, 0.125f), (0.125f, 0.125f), (-0.125f, -0.125f), (0.125f, -0.125f) })
+        {
+            k.Box(new Vector3(cx + dx, (top + 0.09f) / 2, cz + dz), new Vector3(0.03f, top - 0.09f, 0.03f), Palette.DarkIron);
+        }
+
+        k.Rivets(new Vector3(cx - 0.125f, 0.2f, cz + 0.145f), new Vector3(cx - 0.125f, top - 0.1f, cz + 0.145f), 9, 0.022f, Palette.Steel);
+        k.Rivets(new Vector3(cx + 0.125f, 0.2f, cz + 0.145f), new Vector3(cx + 0.125f, top - 0.1f, cz + 0.145f), 9, 0.022f, Palette.Steel);
+        k.Vent(new Vector3(cx, 0.4f, cz + 0.125f), 0.16f, 0.2f, Vector3.Back, Palette.DarkIron);
+        k.Ladder(new Vector3(cx + 0.18f, 0.05f, cz + 0.05f), new Vector3(cx + 0.18f, top - 0.05f, cz + 0.05f), Vector3.Right, Palette.Steel);
+        k.Box(new Vector3(cx, 0.72f, cz + 0.13f), new Vector3(0.16f, 0.06f, 0.02f), Palette.Hazard);
+
+        // Mast head: a turntable collar and the boom reaching west over the crucible, braced by a tie.
+        k.Cyl(new Vector3(cx, top, cz), 0.17f, 0.05f, PlasmaSmelterPolished, -1, 20);
+        k.BoltCircle(new Vector3(cx, top + 0.05f, cz), 0.14f, 10, Palette.DarkIron);
+        k.Cyl(new Vector3(cx, top + 0.05f, cz), 0.12f, 0.1f, PlasmaSmelterHull, -1, 16);
+        float by = top + 0.11f, bx = tx - 0.06f;
+        k.Box(new Vector3((bx + cx + 0.14f) / 2, by, cz), new Vector3(cx + 0.14f - bx, 0.1f, 0.13f), PlasmaSmelterHull);
+        foreach (float dz in new[] { -0.06f, 0.06f })
+        {
+            k.Box(new Vector3((bx + cx + 0.14f) / 2, by + 0.055f, cz + dz), new Vector3(cx + 0.14f - bx, 0.015f, 0.025f), PlasmaSmelterPolished);
+        }
+
+        k.Rivets(new Vector3(bx + 0.06f, by, cz + 0.07f), new Vector3(cx - 0.02f, by, cz + 0.07f), 8, 0.022f, Palette.Steel);
+        k.Rod(new Vector3(cx, by + 0.06f, cz), new Vector3(cx, by + 0.18f, cz), 0.03f, PlasmaSmelterPolished, 8);
+        k.Rod(new Vector3(cx, by + 0.18f, cz), new Vector3(bx + 0.12f, by + 0.05f, cz), 0.012f, Palette.Steel, 6);
+        k.Rod(new Vector3(cx, by - 0.05f, cz), new Vector3(cx - 0.3f, by - 0.3f, cz), 0.02f, PlasmaSmelterHull, 6);
+
+        // The torch: a carriage on the boom end, a steel barrel wound with three short copper field rings, pointing down into the melt.
+        Vector3 head = new Vector3(tx, by - 0.06f, p.Z);
+        k.Box(head + new Vector3(0, 0.02f, 0), new Vector3(0.18f, 0.1f, 0.2f), Palette.DarkIron);
+        k.Rivets(head + new Vector3(-0.07f, 0.03f, 0.102f), head + new Vector3(0.07f, 0.03f, 0.102f), 3, 0.022f, Palette.Steel);
+        Vector3 tip = new Vector3(tx, p.Y + 0.42f, p.Z + 0.03f);
+        k.Rod(head, tip + new Vector3(0, 0.08f, 0), 0.05f, PlasmaSmelterPolished, 12);
+        for (int i = 0; i < 3; i++)
+        {
+            float ry = head.Y - 0.12f - (i * 0.08f);
+            k.Cyl(new Vector3(tx, ry - 0.025f, p.Z + 0.01f), 0.085f, 0.05f, Palette.Copper, -1, 18);
+            k.Ball(new Vector3(tx, ry, p.Z + 0.1f), 0.022f, Palette.Glow(accent, 0.5f + (3f * PlasmaSmelterPulse(k, i * 1.1f))));
+        }
+
+        k.Cyl(tip, 0.04f, 0.08f, Palette.DarkIron, 0.06f, 12);
+
+        // The plasma jet: a violet cone from the nozzle into the melt, its inner core pale violet, length flickering.
+        float melt = p.Y + PlasmaSmelterRimY - 0.08f;
+        float len = tip.Y - melt;
+        float flick = 0.85f + (0.15f * PlasmaSmelterPulse(k, 0.7f));
+        Vector3 jet = new Vector3(tx, melt + (len * (1 - flick)), p.Z + 0.03f);
+        k.Cyl(jet, 0.075f, len * flick, Palette.Glow(PlasmaSmelterViolet, 1.6f), 0.03f, 12);
+        k.Cyl(jet, 0.035f, len * flick, Palette.Glow(PlasmaSmelterCore, 2f), 0.015f, 10);
+
+        // Leads along the boom: a rubber power cable and a coolant hose from the mast to the torch carriage.
         Material coolant = Palette.Paint(new Color(0.22f, 0.3f, 0.34f), 0.3f, 0.5f);
-        k.Pipe(0.03f, coolant, new Vector3(1.2f, 0.35f, z + 0.02f), new Vector3(1.2f, 0.35f, PlasmaSmelterZ + 0.36f), new Vector3(1.2f, PlasmaSmelterY + 0.1f, PlasmaSmelterZ + 0.36f), new Vector3(1.2f, PlasmaSmelterY + 0.1f, PlasmaSmelterZ + 0.3f));
-        k.Pipe(0.03f, coolant, new Vector3(1.82f, 0.35f, z + 0.02f), new Vector3(1.82f, 0.35f, PlasmaSmelterZ + 0.3f));
-        k.Valve(new Vector3(1.2f, 0.42f, 1.44f), Palette.Oxide);
+        k.Cable(new Vector3(cx - 0.05f, by + 0.04f, cz - 0.08f), new Vector3(head.X + 0.09f, head.Y + 0.04f, cz - 0.08f), 0.1f, Palette.Rubber);
+        k.Cable(new Vector3(cx - 0.05f, by + 0.04f, cz + 0.09f), new Vector3(head.X + 0.09f, head.Y + 0.04f, cz + 0.09f), 0.07f, coolant);
+        k.Cable(new Vector3(cx - 0.13f, 1.1f, cz + 0.05f), new Vector3(cx - 0.05f, by + 0.04f, cz + 0.09f), 0.04f, coolant);
+    }
+
+    /// <summary>The ore feed on the west: a funnel hopper on four legs and an inclined screw feeder lifting ore up over the crucible's rim.</summary>
+    private static void PlasmaSmelterHopper(Kit k)
+    {
+        Vector3 p = _plasmaSmelterPivot;
+        Vector3 h = new Vector3(0.2f, 0.5f, 1.4f);
+        foreach ((float dx, float dz) in new[] { (-0.13f, -0.13f), (0.13f, -0.13f), (-0.13f, 0.13f), (0.13f, 0.13f) })
+        {
+            k.Cyl(new Vector3(h.X + dx, 0, h.Z + dz), 0.035f, 0.04f, Palette.Concrete, -1, 6);
+            k.Box(new Vector3(h.X + dx, (h.Y + 0.08f) / 2, h.Z + dz), new Vector3(0.035f, h.Y + 0.08f, 0.035f), Palette.DarkIron);
+        }
+
+        k.Box(new Vector3(h.X, 0.22f, h.Z + 0.13f), new Vector3(0.3f, 0.03f, 0.03f), Palette.DarkIron);
+        k.Box(new Vector3(h.X, 0.22f, h.Z - 0.13f), new Vector3(0.3f, 0.03f, 0.03f), Palette.DarkIron);
+        k.Cyl(h + new Vector3(0, 0.02f, 0), 0.07f, 0.28f, Palette.Iron, 0.21f, 8);
+        k.Cyl(h + new Vector3(0, 0.3f, 0), 0.225f, 0.035f, PlasmaSmelterHull, -1, 8);
+        k.Ring(h + new Vector3(0, 0.335f, 0), 0.195f, 0.225f, PlasmaSmelterPolished);
+        k.Cyl(h + new Vector3(0, 0.31f, 0), 0.19f, 0.02f, Palette.Paint(new Color(0.16f, 0.12f, 0.1f), 0.1f, 0.95f), -1, 8);
+        for (int i = 0; i < 9; i++)
+        {
+            float a = i * 2.4f;
+            float rr = 0.03f + (i % 3 * 0.05f);
+            k.Ball(h + new Vector3(Mathf.Cos(a) * rr, 0.34f, Mathf.Sin(a) * rr), 0.035f, i % 2 == 0 ? Palette.Rust : Palette.Iron);
+        }
+
+        k.Box(new Vector3(h.X, h.Y + 0.15f, h.Z + 0.165f), new Vector3(0.1f, 0.05f, 0.02f), Palette.Hazard);
+
+        // The screw feeder: a flanged tube from the hopper's throat up north-east to a drop spout over the melt, its drive motor at the foot.
+        Vector3 from = new Vector3(h.X + 0.02f, h.Y - 0.02f, h.Z - 0.02f), to = new Vector3(p.X - 0.14f, p.Y + PlasmaSmelterRimY + 0.2f, p.Z + 0.26f);
+        k.Rod(from, to, 0.05f, PlasmaSmelterHull, 12);
+        Vector3 dir = (to - from).Normalized() * 0.012f;
+        for (int i = 0; i < 4; i++)
+        {
+            Vector3 at = from.Lerp(to, 0.15f + (i * 0.25f));
+            k.Rod(at - dir, at + dir, 0.065f, i % 2 == 0 ? PlasmaSmelterPolished : Palette.DarkIron, 12);
+        }
+
+        // Ore riding up the open top of the flight, two pitches per loop.
+        for (int i = 0; i < 4; i++)
+        {
+            float t = 0.12f + ((i + (k.Phase * 2)) % 4 * 0.2f);
+            k.Ball(from.Lerp(to, t) + new Vector3(0, 0.045f, 0.02f), 0.024f, i % 2 == 0 ? Palette.Rust : PlasmaSmelterPolished);
+        }
+
+        k.Cyl(to - new Vector3(0, 0.1f, 0), 0.04f, 0.1f, Palette.DarkIron, 0.055f, 10);
+        k.Box(from + new Vector3(-0.08f, 0.02f, 0.02f), new Vector3(0.1f, 0.12f, 0.12f), PlasmaSmelterHull);
+        k.Rod(from + new Vector3(-0.08f, 0.02f, 0.08f), from + new Vector3(-0.08f, 0.02f, 0.11f), 0.04f, Palette.DarkIron, 10);
+        k.Rod(new Vector3(to.X - 0.05f, 0.04f, to.Z + 0.05f), to + new Vector3(-0.05f, -0.04f, 0.05f), 0.016f, Palette.DarkIron, 6);
+    }
+
+    /// <summary>Power at the south-east: a finned torch transformer on a skid, copper bushings cabled into the mast, and the grid feed.</summary>
+    private static void PlasmaSmelterPower(Kit k, Color accent)
+    {
+        const float x = 1.26f, z = 1.5f, w = 0.62f, d = 0.32f, h = 0.36f;
+        k.Slab(x - 0.02f, z - 0.02f, w + 0.04f, d + 0.04f, 0.04f, Palette.Concrete);
+        k.Slab(x, z, w, d, 0.04f, Palette.DarkIron, 0.04f);
+        k.Bevel(x + 0.04f, z + 0.03f, w - 0.08f, d - 0.1f, h, 0.04f, PlasmaSmelterHull, 0.08f);
+        k.Slab(x + 0.02f, z + 0.01f, w - 0.04f, d - 0.06f, 0.025f, Palette.DarkIron, 0.08f + h);
+        k.Box(new Vector3(x + (w / 2), 0.095f + h, z + d - 0.05f), new Vector3(w - 0.04f, 0.02f, 0.025f), PlasmaSmelterPolished);
+
+        // Cooling fins down the south face.
+        for (int i = 0; i < 9; i++)
+        {
+            k.Box(new Vector3(x + 0.08f + (i * 0.058f), 0.08f + (h / 2), z + d - 0.05f), new Vector3(0.022f, h - 0.06f, 0.08f), PlasmaSmelterHull);
+        }
+
+        k.Rivets(new Vector3(x + 0.07f, 0.08f + h - 0.02f, z + d - 0.07f), new Vector3(x + w - 0.07f, 0.08f + h - 0.02f, z + d - 0.07f), 6, 0.022f, Palette.Steel);
+
+        // Three copper bushings on dark stand-offs, each with a load lamp, cabled to the mast.
+        int frame = (int)(k.Phase * 16);
+        for (int i = 0; i < 3; i++)
+        {
+            Vector3 b = new Vector3(x + 0.16f + (i * 0.15f), 0.105f + h, z + 0.12f);
+            k.Cyl(b, 0.04f, 0.06f, Palette.DarkIron, 0.03f, 10);
+            k.Cyl(b + new Vector3(0, 0.06f, 0), 0.022f, 0.08f, Palette.Copper, -1, 8);
+            k.Ball(b + new Vector3(0, 0.15f, 0), 0.026f, Palette.Copper);
+            k.Cable(b + new Vector3(0, 0.15f, 0), new Vector3(1.55f + (i * 0.06f), 0.6f, 1.12f), 0.06f, Palette.Rubber);
+            k.Ball(new Vector3(x + 0.16f + (i * 0.15f), 0.2f, z + d - 0.005f), 0.024f, Palette.Glow(accent, i == frame / 4 % 3 ? 3f : 0.6f));
+        }
+
+        k.Box(new Vector3(x + w - 0.1f, 0.3f, z + d - 0.01f), new Vector3(0.12f, 0.05f, 0.02f), Palette.Hazard);
+        k.Cyl(new Vector3(1.94f, 0, 1.1f), 0.05f, 0.04f, Palette.Concrete, -1, 8);
+        k.Pipe(0.03f, Palette.Rubber, new Vector3(1.94f, 0.04f, 1.1f), new Vector3(1.94f, 0.25f, 1.1f), new Vector3(1.76f, 0.25f, 1.1f));
     }
 
     /// <summary>The operator cabinet at the south-west: a slanted screen in the building's colour, lamps, a gauge.</summary>
     private static void PlasmaSmelterCabinet(Kit k, Color accent)
     {
-        const float x = 0.06f, z = 1.5f, w = 0.42f, d = 0.34f;
+        const float x = 0.66f, z = 1.56f, w = 0.4f, d = 0.32f;
         k.Slab(x - 0.02f, z - 0.02f, w + 0.04f, d + 0.04f, 0.04f, Palette.Concrete);
-        k.Bevel(x, z, w, d, 0.5f, 0.04f, PlasmaSmelterHull, 0.04f);
-        k.Box(new Vector3(x + (w / 2), 0.58f, z + (d / 2) + 0.02f), new Vector3(w, 0.05f, d - 0.04f), PlasmaSmelterHull, Pitch(0.45f));
-        Vector3 scr = new Vector3(x + (w / 2), 0.6f, z + (d / 2) + 0.04f);
+        k.Bevel(x, z, w, d, 0.46f, 0.04f, PlasmaSmelterHull, 0.04f);
+        k.Box(new Vector3(x + (w / 2), 0.54f, z + (d / 2) + 0.02f), new Vector3(w, 0.05f, d - 0.04f), PlasmaSmelterHull, Pitch(0.45f));
+        Vector3 scr = new Vector3(x + (w / 2), 0.56f, z + (d / 2) + 0.04f);
         k.Box(scr, new Vector3(w - 0.1f, 0.02f, d - 0.14f), Palette.Glow(accent.Darkened(0.65f), 1f), Pitch(0.45f));
         int frame = (int)(k.Phase * 16);
         for (int i = 0; i < 4; i++)
         {
-            float bh = 0.04f + (0.05f * PlasmaSmelterPulse(k, i));
+            float bh = 0.04f + (0.05f * PlasmaSmelterPulse(k, i * 1.3f));
             k.Box(scr + new Vector3(-0.1f + (i * 0.06f), 0.012f, 0), new Vector3(0.035f, 0.012f, bh), Palette.Glow(accent, 2.6f), Pitch(0.45f));
         }
 
-        k.Box(new Vector3(x + (w / 2), 0.28f, z + d + 0.005f), new Vector3(w - 0.08f, 0.3f, 0.01f), Palette.DarkIron);
-        k.Rivets(new Vector3(x + 0.06f, 0.46f, z + d + 0.01f), new Vector3(x + w - 0.06f, 0.46f, z + d + 0.01f), 4, 0.022f, Palette.Steel);
+        k.Box(new Vector3(x + (w / 2), 0.26f, z + d + 0.005f), new Vector3(w - 0.08f, 0.28f, 0.01f), Palette.DarkIron);
+        k.Rivets(new Vector3(x + 0.06f, 0.43f, z + d + 0.01f), new Vector3(x + w - 0.06f, 0.43f, z + d + 0.01f), 4, 0.022f, Palette.Steel);
         for (int i = 0; i < 3; i++)
         {
             bool lit = i == 2 ? frame % 8 < 6 : i != frame / 3 % 3;
-            k.Cyl(new Vector3(x + 0.12f + (i * 0.09f), 0.36f, z + d), 0.024f, 0.02f, Palette.Glow(i == 2 ? new Color(0.4f, 1f, 0.45f) : accent, lit ? 3f : 0.6f), -1, 10);
+            k.Cyl(new Vector3(x + 0.12f + (i * 0.09f), 0.33f, z + d), 0.024f, 0.02f, Palette.Glow(i == 2 ? new Color(0.4f, 1f, 0.45f) : accent, lit ? 3f : 0.6f), -1, 10);
         }
 
-        k.Gauge(new Vector3(x + 0.33f, 0.2f, z + d + 0.04f));
-        k.Cable(new Vector3(x + w, 0.3f, z + 0.1f), new Vector3(0.64f, 0.3f, PlasmaSmelterZ + 0.3f), 0.08f, Palette.Rubber);
+        k.Gauge(new Vector3(x + 0.33f, 0.18f, z + d + 0.04f));
+        k.Cable(new Vector3(x + w, 0.3f, z + 0.1f), new Vector3(1.5f, 0.3f, 1.12f), 0.08f, Palette.Rubber);
     }
 }
