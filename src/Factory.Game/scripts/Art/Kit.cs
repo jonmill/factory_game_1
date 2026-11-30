@@ -104,6 +104,11 @@ public sealed class Kit
     public void Add(Mesh mesh, Material mat, Transform3D xf)
     {
         MeshInstance3D mi = new MeshInstance3D { Mesh = mesh, Transform = xf };
+        if (mat is ShaderMaterial)
+        {
+            mi.SetInstanceShaderParameter("panel_mode", Meshes.PanelMode(mesh));
+        }
+
         bool glow = (mat is StandardMaterial3D s) && s.EmissionEnabled;
         switch (Pass)
         {

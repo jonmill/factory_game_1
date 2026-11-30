@@ -13,6 +13,21 @@ public static class Meshes
     private static readonly Color _face = Colors.White;
     private static readonly Color _edge = new(1, 0, 1);
 
+    private static readonly HashSet<Mesh> _round = [];
+
+    /// <summary>
+    /// How the weathered material lays panel seams on a mesh: 0 a grid on its faces (boxes), 1 staves and
+    /// hoops round its upright axis (cylinders, rings), 2 gores (spheres).
+    /// </summary>
+    /// <param name="mesh">The mesh.</param>
+    /// <returns>The panel mode.</returns>
+    public static float PanelMode(Mesh mesh) => mesh switch
+    {
+        SphereMesh => 2,
+        TorusMesh => 1,
+        _ => _round.Contains(mesh) ? 1 : 0,
+    };
+
     /// <summary>A box of <paramref name="size"/> centred on the origin, every edge chamfered by <paramref name="c"/>.</summary>
     /// <param name="size">Edge lengths.</param>
     /// <param name="c">Chamfer width.</param>
@@ -124,6 +139,7 @@ public static class Meshes
         }
 
         ArrayMesh mesh = st.Commit();
+        _round.Add(mesh);
         _cache[key] = mesh;
 
         return mesh;

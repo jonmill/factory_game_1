@@ -17,10 +17,28 @@ namespace Factory.Game.Art;
 /// <param name="Flicker">Whether its light flickers like fire.</param>
 /// <param name="Reach">How far its light reaches past the footprint, in tiles.</param>
 /// <param name="Puffs">Other things it gives off while working (steam, sparks, dust), in model coordinates.</param>
-public sealed record ModelDef(string Id, int W, int H, float Height, System.Action<Kit, Color> Build, int Frames = 1, float Fps = 10, bool Turns = false, bool Glows = false, Vector3? Anchor = null, Vector3? Smoke = null, bool Flicker = false, float Reach = 1.2f, (Vector3 At, Emit Kind)[]? Puffs = null)
+/// <param name="Drive">What picks the animation frame: the clock, the machine's progress, or belt travel.</param>
+/// <param name="Overhang">How far parts reach outside the footprint, in tiles (a sorter's arm), so the bake frames them.</param>
+public sealed record ModelDef(string Id, int W, int H, float Height, System.Action<Kit, Color> Build, int Frames = 1, float Fps = 10, bool Turns = false, bool Glows = false, Vector3? Anchor = null, Vector3? Smoke = null, bool Flicker = false, float Reach = 1.2f, (Vector3 At, Emit Kind)[]? Puffs = null, FrameSource Drive = FrameSource.Time, float Overhang = 0f)
 {
     /// <summary>Everything it gives off while working, smoke included.</summary>
     public (Vector3 At, Emit Kind)[] Emitters => [.. Smoke is { } s ? new[] { (s, Emit.Smoke) } : [], .. Puffs ?? []];
+}
+
+/// <summary>What picks a model's animation frame.</summary>
+public enum FrameSource
+{
+    /// <summary>The clock, at the model's frame rate, while the machine works.</summary>
+    Time,
+
+    /// <summary>
+    /// The machine's progress through its cycle: frame 0 at the start, the last frame at the end. A sorter's
+    /// frames are its arm from the pick-up side (frame 0) to the drop side (last frame).
+    /// </summary>
+    Progress,
+
+    /// <summary>Belt travel: the frames are one tile of belt movement, so slats slide at the items' speed.</summary>
+    Travel,
 }
 
 /// <summary>What a working machine gives off.</summary>
@@ -52,8 +70,33 @@ public static partial class Models
 {
     private static readonly Color _fire = new(1f, 0.5f, 0.15f);
 
-    /// <summary>Every model.</summary>
-    public static ModelDef[] All { get => field ??= [.. _first, .. More()]; }
+    /// <summary>
+    /// Every model. Besides the lists here, any static property of <see cref="Models"/> that returns a
+    /// <see cref="ModelDef"/> or a <see cref="ModelDef"/>[] is picked up (one file per building in
+    /// Art/Buildings), and replaces a listed model with the same id.
+    /// </summary>
+    public static ModelDef[] All { get => field ??= Collect(); }
+
+    private static ModelDef[] Collect()
+    {
+        Dictionary<string, ModelDef> byId = [];
+        foreach (ModelDef m in (ModelDef[])[.. _first, .. More()])
+        {
+            byId[m.Id] = m;
+        }
+
+        const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+        foreach (System.Reflection.PropertyInfo p in typeof(Models).GetProperties(any).Where(p => p.Name != nameof(All)).OrderBy(p => p.Name))
+        {
+            object? v = p.GetValue(null);
+            foreach (ModelDef m in v switch { ModelDef one => [one], ModelDef[] many => many, _ => [] })
+            {
+                byId[m.Id] = m;
+            }
+        }
+
+        return [.. byId.Values];
+    }
 
     private static readonly ModelDef[] _first =
     [
@@ -331,8 +374,6 @@ public static partial class Models
         k.Box(new Vector3(w - 0.8f, 0.2f + (bodyHeight * 0.45f), h - 0.29f), new Vector3(0.34f, Mathf.Min(0.3f, bodyHeight * 0.55f), 0.03f), Palette.Paint(Muted(accent), 0.3f, 0.5f));
         k.Ball(new Vector3(0.52f, 0.2f + bodyHeight, h - 0.52f), 0.045f, Palette.Glow(new Color(0.4f, 1f, 0.5f), ((int)(k.Phase * 16) % 5) < 3 ? 3f : 0.8f));
 
-        // Work lights under the hull wash the ground round the feet in the machine's colour.
-        k.Light(new Vector3(w / 2f, 0.1f, h - 0.35f), accent.Lerp(Colors.White, 0.4f), 1.1f, 0.5f);
     }
 
     /// <summary>

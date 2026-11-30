@@ -348,6 +348,37 @@ public partial class WorldView
         DrawCircle(c + new Vector2(-T * 0.08f, -T * 0.08f), T * 0.08f, new Color(0.45f, 0.62f, 0.68f));
     }
 
+    /// <summary>
+    /// The baked rail piece for a tile's links, if there is one: model "rail.&lt;mask&gt;", where the mask has bit
+    /// (1 &lt;&lt; (int)dir) set for each neighbour the rail joins (North 1, East 2, South 4, West 8).
+    /// </summary>
+    private Art.BakedSprite? RailPiece(List<SimDir> links)
+    {
+        int mask = 0;
+        foreach (SimDir d in links)
+        {
+            mask |= 1 << (int)d;
+        }
+
+        return (Root.Art is { } art) && art.TryGet($"rail.{mask}", SimDir.North, out Art.BakedSprite piece) ? piece : null;
+    }
+
+    /// <summary>Shadows of the baked rail pieces, drawn in the shared shadow layer.</summary>
+    private void DrawRailShadows(int x0, int y0, int x1, int y1)
+    {
+        for (int y = y0; y <= y1; y++)
+        {
+            for (int x = x0; x <= x1; x++)
+            {
+                Int2 t = P.Torus.Wrap(new Int2(x, y));
+                if (P.IsRail(t) && (RailPiece(Dirs.All.Where(d => P.IsRail(t + d.Vec())).ToList()) is { Shadows.Length: > 0 } piece))
+                {
+                    DrawTextureRect(piece.Shadows[0], new Rect2(S(t) + (piece.ShadowOffset * T), piece.ShadowSize * T), false);
+                }
+            }
+        }
+    }
+
     private void DrawRails(int x0, int y0, int x1, int y1)
     {
         Color ballast = new Color(0.33f, 0.31f, 0.28f, 0.85f);
@@ -365,6 +396,12 @@ public partial class WorldView
 
                 Vector2 c = Center(t);
                 List<SimDir> links = Dirs.All.Where(d => P.IsRail(t + d.Vec())).ToList();
+                if (RailPiece(links) is { } piece)
+                {
+                    DrawTextureRect(piece.Frames[0], new Rect2(S(t) + (piece.Offset * T), piece.Size * T), false);
+                    continue;
+                }
+
                 if (links.Count == 0)
                 {
                     DrawRect(new Rect2(c - new Vector2(T * 0.4f, T * 0.4f), new Vector2(T * 0.8f, T * 0.8f)), ballast);

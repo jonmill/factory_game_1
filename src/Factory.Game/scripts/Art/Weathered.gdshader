@@ -25,8 +25,14 @@ uniform float wear = 0.7;
 uniform float panel = 0.0;
 uniform float stretch = 1.3054;
 
+// How panel seams wrap this part, set per part by the kit: 0 a grid on its own box faces, 1 staves and hoops
+// round its own upright axis (cylinders, pipes, rings), 2 gores and latitude seams (spheres, domes), 3 none.
+instance uniform float panel_mode = 0.0;
+
 varying vec3 wpos;
 varying vec3 wnrm;
+varying vec3 lpos;
+varying vec3 lnrm;
 
 float hash(vec3 p) {
     p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419));
@@ -59,6 +65,8 @@ void vertex() {
     vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
     wpos = vec3(w.x, w.y, w.z / stretch);
     wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+    lpos = VERTEX;
+    lnrm = NORMAL;
 }
 
 // Seam lines on a panel grid in one plane (x = line, y = rivet), rivets in a row just beside each seam.
@@ -97,12 +105,31 @@ void fragment() {
     float rough = roughness;
     float metal = metallic;
 
-    // 2. Panel seams and rivets.
-    if (panel > 0.0) {
-        vec2 sx = seams(p.zy, panel);
-        vec2 sy = seams(p.xz, panel);
-        vec2 sz = seams(p.xy, panel);
-        vec2 s = sx * bw.x + sy * bw.y + sz * bw.z;
+    // 2. Panel seams and rivets, laid out on the part's own form, not the world's axes.
+    if ((panel > 0.0) && (panel_mode < 2.5)) {
+        vec2 s;
+        vec3 ln = normalize(lnrm);
+        if (panel_mode < 0.5) {
+            vec3 lb = pow(abs(ln), vec3(4.0));
+            lb /= (lb.x + lb.y + lb.z);
+            s = seams(lpos.zy, panel) * lb.x + seams(lpos.xz, panel) * lb.y + seams(lpos.xy, panel) * lb.z;
+        } else if (panel_mode < 1.5) {
+            float r = max(length(lpos.xz), 0.001);
+            float ang = atan(lpos.z, lpos.x);
+            // Staves round the side, a whole number per turn so the last one closes; hoops up it.
+            float staves = max(3.0, floor(6.2832 * r / panel));
+            vec2 side = seams(vec2(ang / 6.2832 * staves * panel, lpos.y), panel);
+            // On the caps: rings out from the middle and the same spokes.
+            vec2 cap = seams(vec2(ang / 6.2832 * staves * panel, r), panel);
+            s = mix(side, cap, smoothstep(0.6, 0.85, abs(ln.y)));
+        } else {
+            float rad = max(length(lpos), 0.001);
+            float ang = atan(lpos.z, lpos.x);
+            float lat = asin(clamp(lpos.y / rad, -1.0, 1.0));
+            float gores = max(4.0, floor(6.2832 * rad / panel));
+            s = seams(vec2(ang / 6.2832 * gores * panel, lat * rad), panel);
+        }
+
         col *= 1.0 - 0.45 * s.x;
         col = mix(col, wear_color.rgb * 1.2, s.y * 0.6);
         metal = mix(metal, 0.8, s.y);

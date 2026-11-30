@@ -145,6 +145,24 @@ public static class Palette
         return (T)m;
     }
 
+    /// <summary>
+    /// A custom surface in the shared weathered material, cached by its settings, for parts no named material
+    /// fits. Every model must use this (or a named material) rather than its own shader, so all share one look.
+    /// </summary>
+    /// <param name="baseColor">Albedo before weathering.</param>
+    /// <param name="metallic">Metalness, 0 to 1.</param>
+    /// <param name="roughness">Roughness, 0 (mirror) to 1 (chalk).</param>
+    /// <param name="rust">Rust blooms, strongest low down (0 to 1).</param>
+    /// <param name="grime">Dust on tops and splash grime low down (0 to 1).</param>
+    /// <param name="streaks">Rain streaks down vertical faces (0 to 1).</param>
+    /// <param name="wear">Bright worn metal on chamfered edges (0 to 1).</param>
+    /// <param name="panel">Panel seam pitch in tiles; 0 for no seams.</param>
+    /// <param name="wearColor">Colour of worn edges (default bare steel).</param>
+    /// <param name="rustColor">Colour of rust (default iron oxide; green-grey for copper).</param>
+    /// <returns>The material.</returns>
+    public static Material Weathered(Color baseColor, float metallic, float roughness, float rust = 0.3f, float grime = 0.5f, float streaks = 0.5f, float wear = 0.7f, float panel = 0f, Color? wearColor = null, Color? rustColor = null) =>
+        Get(System.FormattableString.Invariant($"w-{baseColor.ToHtml()}-{metallic}-{roughness}-{rust}-{grime}-{streaks}-{wear}-{panel}-{wearColor?.ToHtml()}-{rustColor?.ToHtml()}"), () => Surface(baseColor, metallic, roughness, rust, grime, streaks, wear, panel, null, 1f, wearColor, rustColor));
+
     /// <summary>A surface in the shared weathered material (see Weathered.gdshader).</summary>
     private static ShaderMaterial Surface(Color baseColor, float metallic, float roughness, float rust = 0.3f, float grime = 0.5f, float streaks = 0.5f, float wear = 0.7f, float panel = 0f, Image? pattern = null, float scale = 1f, Color? wearColor = null, Color? rustColor = null)
     {

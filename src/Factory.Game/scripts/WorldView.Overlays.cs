@@ -130,7 +130,7 @@ public partial class WorldView
             Vector2 at = GameRoot.SubToTile(P.SubTorus.Wrap(a.CenterSub));
             Vector2 pa = S(at);
             Vector2 pb = pa + (Root.WrapDelta(at, GameRoot.SubToTile(P.SubTorus.Wrap(b.CenterSub))) * T);
-            DrawDashedLine(pa, pb, A(route, sel ? 0.9f : 0.22f), sel ? 2.5f : 1.5f, 8);
+            DrawDashedLine(pa, pb, A(route, sel ? 0.9f : 0.1f), sel ? 2.5f : 1.5f, 8);
         }
 
         if (Root.World.Get<Train>(Root.SelectedId) is { } t)

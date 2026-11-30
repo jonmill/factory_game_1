@@ -100,6 +100,7 @@ public partial class WorldView : Node2D
                 }
 
                 DrawMovingShadows();
+                DrawRailShadows(x0, y0, x1, y1);
 
                 return;
             case WorldLayer.Lights:
@@ -157,6 +158,11 @@ public partial class WorldView : Node2D
     /// </summary>
     private void DrawFlatShadow(Building b)
     {
+        if (Baked(b) is not null)
+        {
+            return;
+        }
+
         Rect2 r = RectOf(b.Origin, b.W, b.H);
         if (OnScreen(r) == false)
         {
@@ -186,7 +192,7 @@ public partial class WorldView : Node2D
     {
         if ((Baked(b) is { } sprite) && (sprite.Shadows.Length > 0) && OnScreen(RectOf(b.Origin, b.W, b.H)))
         {
-            int frame = sprite.FrameAt(Time, b.Id, b.Status == MachineStatus.Working);
+            int frame = FrameOf(b, sprite, b.Status == MachineStatus.Working);
             DrawTextureRect(sprite.Shadows[System.Math.Min(frame, sprite.Shadows.Length - 1)], new Rect2(S(b.Origin) + (sprite.ShadowOffset * T), sprite.ShadowSize * T), false);
         }
     }
@@ -200,11 +206,35 @@ public partial class WorldView : Node2D
     }
 
     /// <summary>Draws a baked model: its frame (animated while working), the glow layer brightened while working, and smoke.</summary>
+    /// <summary>Which of a baked sprite's frames shows now: by the clock, the machine's progress, or belt travel.</summary>
+    private int FrameOf(Building b, Art.BakedSprite sprite, bool working)
+    {
+        int n = sprite.Frames.Length;
+        switch (sprite.Drive)
+        {
+            case Art.FrameSource.Progress:
+                float swing = b.Def.Period > 0 ? Mathf.Clamp(b.Progress / (b.Def.Period * 100f), 0, 1) : 0;
+
+                return Mathf.Clamp(Mathf.RoundToInt(swing * (n - 1)), 0, n - 1);
+            case Art.FrameSource.Travel:
+                float travel = Mathf.PosMod(Time * b.Def.Speed * 60f / Fixed.One, 1f);
+
+                return Mathf.Clamp((int)(travel * n), 0, n - 1);
+            default:
+                return sprite.FrameAt(Time, b.Id, working);
+        }
+    }
+
     private void DrawBaked(Building b, Art.BakedSprite sprite, bool working)
     {
         Rect2 rect = new Rect2(S(b.Origin) + (sprite.Offset * T), sprite.Size * T);
-        int frame = sprite.FrameAt(Time, b.Id, working);
+        int frame = FrameOf(b, sprite, working);
         DrawTextureRect(sprite.Frames[frame], rect, false);
+        if (b.Def.Kind == BuildingKind.Belt)
+        {
+            DrawBeltItems(b);
+        }
+
         // A loaded launch pad shows its rocket standing on it.
         if ((b.Def.Kind == BuildingKind.LaunchPad) && (b.Def.Vessel is { } vessel) && (b.Inv.Count(vessel) > 0) && Root.Art.TryGet("rocket-on-pad", b.Rot, out Art.BakedSprite rocket))
         {
@@ -314,7 +344,7 @@ public partial class WorldView : Node2D
             k *= 0.86f + (0.09f * Mathf.Sin((Time * 13f) + b.Id)) + (0.05f * Mathf.Sin((Time * 31f) + (b.Id * 3)));
         }
 
-        int frame = sprite.FrameAt(Time, b.Id, working);
+        int frame = FrameOf(b, sprite, working);
         Texture2D tex = sprite.Lights[System.Math.Min(frame, sprite.Lights.Length - 1)];
         DrawTextureRect(tex, new Rect2(S(b.Origin) + (sprite.LightOffset * T), sprite.LightSize * T), false, new Color(k, k, k, 1));
     }

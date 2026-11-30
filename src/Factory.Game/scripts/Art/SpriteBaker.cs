@@ -6,6 +6,9 @@ namespace Factory.Game.Art;
 /// <summary>A building's baked images and where each sits relative to its footprint, in tiles.</summary>
 public sealed class BakedSprite
 {
+    /// <summary>What picks the frame: see <see cref="FrameSource"/>.</summary>
+    public FrameSource Drive { get; init; }
+
     /// <summary>The lit model, one image per animation frame (one if it doesn't move).</summary>
     public Texture2D[] Frames { get; init; } = [];
 
@@ -137,7 +140,11 @@ public partial class SpriteBaker : Node
     {
         ulong started = Time.GetTicksMsec();
         List<(ModelDef Model, SimDir Rot, BakePass Pass, int Frame)> work = [];
-        foreach (ModelDef m in Models.All)
+        // FACTORY_ART_ONLY=<id>[,<id>...] bakes just those models (and "<id>.<n>" variants), skipping the
+        // cache, dumps every frame to FACTORY_ART_DUMP and quits: the preview loop for working on one model.
+        string? only = System.Environment.GetEnvironmentVariable("FACTORY_ART_ONLY");
+        string[] picks = only?.Split(',', System.StringSplitOptions.RemoveEmptyEntries | System.StringSplitOptions.TrimEntries) ?? [];
+        foreach (ModelDef m in Models.All.Where(m => (picks.Length == 0) || picks.Any(p => (m.Id == p) || m.Id.StartsWith(p + ".", System.StringComparison.Ordinal))))
         {
             foreach (SimDir rot in m.Turns ? new[] { SimDir.North, SimDir.East, SimDir.South, SimDir.West } : new[] { SimDir.North })
             {
@@ -156,7 +163,7 @@ public partial class SpriteBaker : Node
 
         Dictionary<(string, SimDir), Images> images = [];
         string cache = CacheDir();
-        bool cached = work.All(w => Godot.FileAccess.FileExists(CachePath(cache, w.Model.Id, w.Rot, w.Pass, w.Frame)));
+        bool cached = (picks.Length == 0) && work.All(w => Godot.FileAccess.FileExists(CachePath(cache, w.Model.Id, w.Rot, w.Pass, w.Frame)));
         if (cached)
         {
             foreach ((ModelDef m, SimDir rot, BakePass pass, int frame) in work)
@@ -186,7 +193,11 @@ public partial class SpriteBaker : Node
                 job.View.QueueFree();
                 Image img = job.Pass switch { BakePass.Shadow => ToMask(raw), BakePass.Footprint => ToDecal(raw), BakePass.Light => ToLight(raw), _ => Sharpen(Unpremultiply(Downsample(raw, Supersample)), 0.65f) };
                 Pack(img);
-                ResourceSaver.Save(img, CachePath(cache, job.Model.Id, job.Rot, job.Pass, job.Frame), ResourceSaver.SaverFlags.Compress);
+                if (picks.Length == 0)
+                {
+                    ResourceSaver.Save(img, CachePath(cache, job.Model.Id, job.Rot, job.Pass, job.Frame), ResourceSaver.SaverFlags.Compress);
+                }
+
                 Store(images, job.Model, job.Rot, job.Pass, job.Frame, img);
             }
         }
@@ -204,10 +215,27 @@ public partial class SpriteBaker : Node
                 {
                     Plain(set.Lights[0]).SavePng(System.IO.Path.Combine(dump, $"{id}-{rot}-light.png"));
                 }
+
+                for (int f = 1; (picks.Length > 0) && (f < set.Frames.Length); f++)
+                {
+                    Plain(set.Frames[f]).SavePng(System.IO.Path.Combine(dump, $"{id}-{rot}-f{f:D2}.png"));
+                    if (f < set.Lights.Length)
+                    {
+                        Plain(set.Lights[f]).SavePng(System.IO.Path.Combine(dump, $"{id}-{rot}-f{f:D2}-light.png"));
+                    }
+                }
             }
 
             ModelDef m = Models.All.First(x => x.Id == id);
             Rect2 frame = Area(m, BakePass.Color), shadow = Area(m, BakePass.Shadow), decal = Area(m, BakePass.Footprint), light = Area(m, BakePass.Light);
+            if (dump is not null)
+            {
+                // Where each image sits relative to the building's top-left tile corner, in tiles, for tools.
+                static string R(Rect2 r) => System.FormattableString.Invariant($"[{r.Position.X:F4}, {r.Position.Y:F4}, {r.Size.X:F4}, {r.Size.Y:F4}]");
+                string json = System.FormattableString.Invariant($"{{\"w\": {m.W}, \"h\": {m.H}, \"frames\": {set.Frames.Length}, \"fps\": {m.Fps}, \"frame\": {R(frame)}, \"shadow\": {R(shadow)}, \"decal\": {R(decal)}, \"light\": {R(light)}}}");
+                System.IO.File.WriteAllText(System.IO.Path.Combine(dump, $"{id}-{rot}.json"), json);
+            }
+
             _sprites[(id, rot)] = new BakedSprite
             {
                 Frames = [.. set.Frames.Select(Texture)],
@@ -225,6 +253,7 @@ public partial class SpriteBaker : Node
                 DecalOffset = decal.Position,
                 DecalSize = decal.Size,
                 Fps = m.Fps,
+                Drive = m.Drive,
                 Anchor = m.Anchor is { } a ? new Vector2(a.X, a.Z - Rise(a.Y)) : null,
             };
         }
@@ -232,6 +261,14 @@ public partial class SpriteBaker : Node
         if (dump is not null)
         {
             ContactSheet(images, dump);
+        }
+
+        if (picks.Length > 0)
+        {
+            GD.Print($"[art] baked {images.Count} sprite sets for {only}; quitting");
+            GetTree().Quit();
+
+            return;
         }
 
         long bytes = _sprites.Values.SelectMany(sp => sp.Frames.Concat(sp.Shadows).Concat(sp.Lights).Append(sp.Decal)).OfType<Texture2D>().Distinct()
@@ -420,10 +457,10 @@ public partial class SpriteBaker : Node
         // A ground point (x, z) lands at screen (x, z); a point h up rises Rise(h) up the screen.
         (float u0, float v0, float u1, float v1, int px) = pass switch
         {
-            BakePass.Shadow => (-Margin, -Margin, m.W + Margin + (m.Height * ShadowLean.X), m.H + Margin + (m.Height * ShadowLean.Y), PxPerTile),
+            BakePass.Shadow => (-Margin - m.Overhang, -Margin - m.Overhang, m.W + Margin + m.Overhang + (m.Height * ShadowLean.X), m.H + Margin + m.Overhang + (m.Height * ShadowLean.Y), PxPerTile),
             BakePass.Footprint => (-DecalMargin, -DecalMargin, m.W + DecalMargin, m.H + DecalMargin, DecalPx),
-            BakePass.Light => (-m.Reach, -m.Reach - Rise(m.Height), m.W + m.Reach, m.H + m.Reach, LightPx),
-            _ => (-Margin, -Margin - Rise(m.Height), m.W + Margin, m.H + Margin, PxPerTile),
+            BakePass.Light => (-m.Reach - m.Overhang, -m.Reach - m.Overhang - Rise(m.Height), m.W + m.Reach + m.Overhang, m.H + m.Reach + m.Overhang, LightPx),
+            _ => (-Margin - m.Overhang, -Margin - m.Overhang - Rise(m.Height), m.W + Margin + m.Overhang, m.H + Margin + m.Overhang, PxPerTile),
         };
         Vector2 size = new Vector2(Mathf.Ceil((u1 - u0) * px), Mathf.Ceil((v1 - v0) * px)) / px;
 
@@ -605,7 +642,7 @@ public partial class SpriteBaker : Node
             ReflectedLightSource = Godot.Environment.ReflectionSource.Sky,
             TonemapMode = Godot.Environment.ToneMapper.Filmic,
             TonemapExposure = 1f,
-            TonemapWhite = 4f,
+            TonemapWhite = 2.6f,
             SsaoEnabled = pass == BakePass.Color,
             SsaoRadius = 0.22f,
             SsaoIntensity = 2.6f,

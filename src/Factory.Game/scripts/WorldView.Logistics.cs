@@ -59,7 +59,14 @@ public partial class WorldView
         Vector2 tip = c + (dir * T * ((phase * 2) - 0.15f));
         DrawPolyline([tip - (dir * T * 0.12f) + (side * T * 0.18f), tip, tip - (dir * T * 0.12f) - (side * T * 0.18f)], A(Colors.White, 0.1f), Mathf.Max(1, T * 0.04f));
 
-        // The items, from the back edge (0) to the front edge.
+        DrawBeltItems(b);
+    }
+
+    /// <summary>The items riding a belt, from its back edge (0) to its front edge.</summary>
+    private void DrawBeltItems(Building b)
+    {
+        Vector2 dir = new Vector2(b.Rot.Vec().X, b.Rot.Vec().Y);
+        Vector2 c = RectOf(b.Origin, b.W, b.H).GetCenter();
         foreach (BeltItem it in b.Lane)
         {
             Vector2 at = c + (dir * T * ((it.Pos / (float)Fixed.One) - 0.5f));
