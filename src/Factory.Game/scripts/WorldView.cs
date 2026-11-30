@@ -194,6 +194,12 @@ public partial class WorldView : Node2D
         {
             int frame = FrameOf(b, sprite, b.Status == MachineStatus.Working);
             DrawTextureRect(sprite.Shadows[System.Math.Min(frame, sprite.Shadows.Length - 1)], new Rect2(S(b.Origin) + (sprite.ShadowOffset * T), sprite.ShadowSize * T), false);
+
+            // A loaded launch pad's rocket casts its own shadow too.
+            if ((b.Def.Kind == BuildingKind.LaunchPad) && (b.Def.Vessel is { } vessel) && (b.Inv.Count(vessel) > 0) && Root.Art.TryGet("rocket-on-pad", b.Rot, out Art.BakedSprite rocket) && (rocket.Shadows.Length > 0))
+            {
+                DrawTextureRect(rocket.Shadows[0], new Rect2(S(b.Origin) + (rocket.ShadowOffset * T), rocket.ShadowSize * T), false);
+            }
         }
     }
 
