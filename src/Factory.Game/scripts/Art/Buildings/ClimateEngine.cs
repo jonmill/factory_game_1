@@ -4,8 +4,8 @@ namespace Factory.Game.Art;
 
 public static partial class Models
 {
-    /// <summary>The Climate Engine: a planetary gyre, a violet plasma core in a glass sphere wound by a turning steel gimbal ring and a precessing field ring, held in a braced containment ring, with a cooling tower, consumable loaders and amplifier bays.</summary>
-    private static ModelDef ClimateEngineModel => new("climate-engine", 4, 4, 2.75f, ClimateEngineBuild, Frames: 16, Fps: 10, Glows: true, Reach: 1.4f, Puffs: [(new Vector3(3.3f, 1.62f, 0.7f), Emit.Vapor), (new Vector3(3.36f, 1.6f, 0.62f), Emit.Steam)]);
+    /// <summary>The Climate Engine: a planetary gyre, a violet plasma core in a glass sphere wound by a turning steel gimbal ring and a precessing field ring, held in a braced containment ring, with a sky lance of stacked field lenses, consumable loaders and amplifier bays.</summary>
+    private static ModelDef ClimateEngineModel => new("climate-engine", 4, 4, 3.3f, ClimateEngineBuild, Frames: 16, Fps: 10, Glows: true, Reach: 1.4f, Puffs: [(new Vector3(3.4f, 3.25f, 0.6f), Emit.Vapor), (new Vector3(3.02f, 0.44f, 0.82f), Emit.Vapor), (new Vector3(3.78f, 0.44f, 0.82f), Emit.Vapor)]);
 
     /// <summary>Centre of the plasma core.</summary>
     private static readonly Vector3 ClimateEngineCore = new Vector3(1.75f, 1.45f, 1.95f);
@@ -16,11 +16,14 @@ public static partial class Models
     /// <summary>Radius of the fixed containment ring (tube centre).</summary>
     private const float ClimateEngineHoopR = 1.24f;
 
-    /// <summary>Axis of the cooling tower.</summary>
-    private static readonly Vector3 ClimateEngineTower = new Vector3(3.3f, 0, 0.7f);
+    /// <summary>Foot of the sky lance.</summary>
+    private static readonly Vector3 ClimateEngineLance = new Vector3(3.4f, 0, 0.6f);
 
     /// <summary>The stellar hull: a darker, harder composite than the clean age's.</summary>
     private static Material ClimateEngineHull => Palette.Weathered(new Color(0.16f, 0.152f, 0.142f), 0.55f, 0.4f, rust: 0.05f, grime: 0.45f, streaks: 0.4f, wear: 0.8f, panel: 0.45f, wearColor: new Color(0.7f, 0.69f, 0.66f));
+
+    /// <summary>Polished steel for the rings, paler and less mirror-like than the kit steel so it reads against the ground.</summary>
+    private static Material ClimateEnginePolished => Palette.Weathered(new Color(0.78f, 0.77f, 0.74f), 0.55f, 0.28f, rust: 0f, grime: 0.25f, streaks: 0.2f, wear: 0.3f);
 
     private static Material ClimateEngineBlack => Palette.Paint(new Color(0.03f, 0.028f, 0.025f), 0, 1);
 
@@ -35,11 +38,10 @@ public static partial class Models
         ClimateEngineCoreSphere(k, accent);
         ClimateEngineGimbal(k);
         ClimateEngineFieldRing(k, accent);
-        ClimateEngineCoolingTower(k, accent);
+        ClimateEngineSkyLance(k, accent);
         ClimateEngineLoaders(k, accent);
         ClimateEngineAmplifiers(k, accent);
         ClimateEnginePower(k);
-        ClimateEngineRadiator(k);
     }
 
     /// <summary>A lamp beat: true on the frames a lamp with this offset is lit.</summary>
@@ -98,6 +100,7 @@ public static partial class Models
         Vector3 c = ClimateEngineCore;
         float r = ClimateEngineHoopR;
         k.Ring(c, r - 0.06f, r + 0.06f, ClimateEngineHull);
+        k.Ring(c + new Vector3(0, 0.05f, 0), r - 0.035f, r + 0.035f, ClimateEnginePolished);
 
         // Copper coil packs between the legs, dark clamps and indicators at the legs.
         for (int i = 0; i < 16; i++)
@@ -190,7 +193,7 @@ public static partial class Models
         {
             float t0 = gap + (i * (Mathf.Tau - (2 * gap)) / segs);
             float t1 = gap + ((i + 1) * (Mathf.Tau - (2 * gap)) / segs);
-            g.Rod(Arc(t0), Arc(t1), 0.07f, Palette.Steel, 12);
+            g.Rod(Arc(t0), Arc(t1), 0.07f, ClimateEnginePolished, 12);
         }
 
         // Bearing collar round the column and the two arms down to it.
@@ -250,86 +253,108 @@ public static partial class Models
         }
     }
 
-    /// <summary>The cooling tower in the north-east: a waisted shell on stilts that sheds the core's heat as vapour.</summary>
-    private static void ClimateEngineCoolingTower(Kit k, Color accent)
+    /// <summary>The sky lance in the north-east: a slender needle mast on a finned heat-sink skirt, carrying a stack of field lenses that throw the engine's work into the sky.</summary>
+    private static void ClimateEngineSkyLance(Kit k, Color accent)
     {
-        Vector3 b = ClimateEngineTower;
+        Vector3 b = ClimateEngineLance;
 
-        // Stilts round the open base on footings.
-        for (int i = 0; i < 8; i++)
+        // Pad and the wide heat-sink skirt: a low fluted cone with radial fins.
+        k.Cyl(b, 0.52f, 0.05f, Palette.Concrete, 0.5f, 32);
+        k.Cyl(b + new Vector3(0, 0.05f, 0), 0.44f, 0.06f, ClimateEngineHull, 0.42f, 32);
+        k.BoltCircle(b + new Vector3(0, 0.11f, 0), 0.39f, 14, Palette.Steel);
+        k.Cyl(b + new Vector3(0, 0.11f, 0), 0.35f, 0.26f, Palette.HullDark, 0.15f, 32);
+        for (int i = 0; i < 20; i++)
         {
-            float a = i * Mathf.Tau / 8;
-            Vector3 foot = b + new Vector3(Mathf.Cos(a) * 0.47f, 0, Mathf.Sin(a) * 0.47f);
-            k.Slab(foot.X - 0.05f, foot.Z - 0.05f, 0.1f, 0.1f, 0.03f, Palette.Concrete);
-            k.Rod(foot + new Vector3(0, 0.03f, 0), b + new Vector3(Mathf.Cos(a + 0.4f) * 0.43f, 0.28f, Mathf.Sin(a + 0.4f) * 0.43f), 0.025f, ClimateEngineHull, 6);
+            float a = i * Mathf.Tau / 20;
+            Vector3 d = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+            Vector3 lo = b + (d * 0.37f) + new Vector3(0, 0.11f, 0);
+            Vector3 hi = b + (d * 0.16f) + new Vector3(0, 0.4f, 0);
+            Vector3 mid = (lo + hi) / 2;
+            float len = (hi - lo).Length();
+            Basis fin = Yaw(-a) * new Basis(Vector3.Back, -Mathf.Atan2(0.29f, 0.21f));
+            k.Box(mid + new Vector3(0, 0.03f, 0), new Vector3(len, 0.09f, 0.022f), Palette.Steel, fin);
         }
 
-        k.Cyl(b + new Vector3(0, 0.02f, 0), 0.38f, 0.04f, ClimateEngineBlack, -1, 24);
+        // Atmospheric vent nozzles round the skirt, angled out and up, the mint ring under each mouth.
+        for (int i = 0; i < 6; i++)
+        {
+            float a = (i + 0.5f) * Mathf.Tau / 6;
+            Vector3 d = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+            Vector3 root = b + (d * 0.26f) + new Vector3(0, 0.22f, 0);
+            Vector3 mouth = b + (d * 0.44f) + new Vector3(0, 0.44f, 0);
+            k.Rod(root, mouth, 0.04f, ClimateEngineHull, 10);
+            k.Ring(mouth, 0.035f, 0.065f, Palette.Steel, new Basis(new Vector3(-d.Z, 0, d.X), -0.83f));
+            k.Ball(mouth, 0.03f, Palette.Glow(accent, ClimateEngineBlink(k, i * 3, 8, 3) ? 3f : 1.2f));
+        }
 
-        // The shell, waisted, alternating hull and dark bands.
-        float[] ys = [0.28f, 0.55f, 0.85f, 1.1f, 1.3f, 1.42f];
-        float[] rs = [0.46f, 0.38f, 0.32f, 0.3f, 0.32f, 0.345f];
+        // The needle: a segmented steel mast tapering to the tip, collars at each joint.
+        float[] ys = [0.38f, 1.2f, 1.9f, 2.5f, 3.0f];
+        float[] rs = [0.1f, 0.08f, 0.065f, 0.05f, 0.035f];
         for (int i = 0; i < ys.Length - 1; i++)
         {
-            k.Cyl(b + new Vector3(0, ys[i], 0), rs[i], ys[i + 1] - ys[i], i % 2 == 0 ? Palette.HullDark : ClimateEngineHull, rs[i + 1], 28);
-            k.Ring(b + new Vector3(0, ys[i + 1], 0), rs[i + 1] - 0.015f, rs[i + 1] + 0.025f, Palette.Steel);
+            k.Cyl(b + new Vector3(0, ys[i], 0), rs[i], ys[i + 1] - ys[i], i % 2 == 0 ? Palette.Steel : ClimateEngineHull, rs[i + 1], 14);
+            k.Cyl(b + new Vector3(0, ys[i + 1] - 0.03f, 0), rs[i + 1] + 0.03f, 0.06f, ClimateEngineHull, -1, 14);
         }
 
-        // Open throat: a dark well under the fan, walled by tangent panels up to the steel lip.
-        k.Cyl(b + new Vector3(0, 1.42f, 0), 0.34f, 0.006f, Palette.Glass, -1, 24);
-        for (int i = 0; i < 24; i++)
+        k.Cyl(b + new Vector3(0, 0.36f, 0), 0.17f, 0.1f, ClimateEngineHull, 0.13f, 16);
+        k.BoltCircle(b + new Vector3(0, 0.46f, 0), 0.11f, 8, Palette.Steel);
+
+        // Three guy stays from the first collar down to anchors on the skirt rim.
+        for (int i = 0; i < 3; i++)
         {
-            float a = (i + 0.5f) * Mathf.Tau / 24;
-            k.Box(b + new Vector3(Mathf.Cos(a) * 0.35f, 1.48f, Mathf.Sin(a) * 0.35f), new Vector3(0.025f, 0.13f, 0.1f), i % 6 == 0 ? ClimateEngineHull : Palette.HullDark, Yaw(-a));
+            float a = (i * Mathf.Tau / 3) + 0.3f;
+            Vector3 d = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+            k.Rod(b + new Vector3(0, 1.17f, 0) + (d * 0.1f), b + (d * 0.41f) + new Vector3(0, 0.12f, 0), 0.012f, Palette.Steel, 5);
+            k.Box(b + (d * 0.41f) + new Vector3(0, 0.13f, 0), new Vector3(0.06f, 0.04f, 0.06f), ClimateEngineHull, Yaw(-a));
         }
 
-        k.Ring(b + new Vector3(0, 1.545f, 0), 0.31f, 0.37f, Palette.Hull);
-
-        // Draught fan in the throat, a full turn per loop, on a cross-spider.
-        Kit fan = k.Group(b + new Vector3(0, 1.47f, 0), Yaw(k.Spin));
-        fan.Cyl(new Vector3(0, -0.03f, 0), 0.06f, 0.06f, Palette.HullDark, 0.04f, 12);
-        for (int i = 0; i < 4; i++)
+        // The lens stack: glass discs in porcelain rims on spokes, a pulse climbing them once a loop.
+        float[] ly = [1.35f, 1.85f, 2.3f, 2.68f];
+        float[] lr = [0.34f, 0.28f, 0.22f, 0.16f];
+        int climb = (int)(k.Phase * 16) / 4;
+        for (int i = 0; i < ly.Length; i++)
         {
-            float a = i * Mathf.Tau / 4;
-            fan.Box(new Vector3(Mathf.Cos(a) * 0.16f, 0, Mathf.Sin(a) * 0.16f), new Vector3(0.24f, 0.015f, 0.09f), Palette.Steel, Yaw(-a) * Pitch(0.35f));
-        }
-
-        foreach (float a in new[] { 0f, Mathf.Pi / 2 })
-        {
-            Vector3 d = new Vector3(Mathf.Cos(a) * 0.33f, 0, Mathf.Sin(a) * 0.33f);
-            k.Rod(b + new Vector3(0, 1.53f, 0) - d, b + new Vector3(0, 1.53f, 0) + d, 0.014f, Palette.Steel, 6);
-        }
-
-        // Meridian ribs on the shell.
-        for (int i = 0; i < 10; i++)
-        {
-            float a = (i + 0.5f) * Mathf.Tau / 10;
-            for (int j = 0; j < ys.Length - 1; j++)
+            Vector3 at = b + new Vector3(0, ly[i], 0);
+            bool hot = i == climb;
+            k.Cyl(at, lr[i], 0.025f, Palette.Glass, -1, 28);
+            k.Cyl(at + new Vector3(0, 0.02f, 0), lr[i] * 0.45f, 0.014f, Palette.Glow(accent, hot ? 2.2f : 0.5f), -1, 24);
+            k.Ring(at + new Vector3(0, 0.012f, 0), lr[i] - 0.012f, lr[i] + 0.028f, ClimateEnginePorcelain);
+            k.Cyl(at - new Vector3(0, 0.04f, 0), rs[0] * 0.9f, 0.1f, ClimateEngineHull, -1, 12);
+            for (int j = 0; j < 4; j++)
             {
-                Vector3 p0 = b + new Vector3(Mathf.Cos(a) * (rs[j] + 0.012f), ys[j], Mathf.Sin(a) * (rs[j] + 0.012f));
-                Vector3 p1 = b + new Vector3(Mathf.Cos(a) * (rs[j + 1] + 0.012f), ys[j + 1], Mathf.Sin(a) * (rs[j + 1] + 0.012f));
-                k.Rod(p0, p1, 0.016f, ClimateEngineHull, 5);
+                float a = ((j + 0.5f) * Mathf.Tau / 4) + (i * 0.4f);
+                Vector3 d = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+                k.Rod(at + (d * 0.05f) - new Vector3(0, 0.1f, 0), at + (d * (lr[i] - 0.01f)), 0.012f, Palette.Steel, 5);
+            }
+
+            if (hot)
+            {
+                k.Light(at + new Vector3(0, 0.05f, 0.2f), accent, 1.0f, 0.4f);
             }
         }
 
-        k.BoltCircle(b + new Vector3(0, 1.54f, 0), 0.355f, 16, Palette.DarkIron);
-
-        // Vertical seam rivets on the south face.
-        k.Rivets(b + new Vector3(-0.12f, 0.36f, 0.43f), b + new Vector3(-0.1f, 0.8f, 0.33f), 4, 0.022f, Palette.Steel);
-        k.Rivets(b + new Vector3(0.12f, 0.9f, 0.3f), b + new Vector3(0.12f, 1.25f, 0.31f), 3, 0.022f, Palette.Steel);
-
-        // Ladder up the west side, a beacon on the lip.
-        k.Ladder(b + new Vector3(-0.48f, 0.05f, 0.05f), b + new Vector3(-0.38f, 1.54f, 0.05f), Vector3.Left, Palette.Steel);
-        bool lit = ClimateEngineBlink(k, 3, 8, 2);
-        k.Ball(b + new Vector3(0.26f, 1.58f, 0.26f), 0.035f, lit ? Palette.Glow(accent, 3f) : Palette.Dim(Palette.Glow(accent, 3f)));
-
-        // Coolant lines from the pedestal to the tower base.
-        foreach (float y in new[] { 0.18f, 0.3f })
+        // Tip: porcelain insulator, steel crown and a mint emitter bead.
+        Vector3 tip = b + new Vector3(0, 3.0f, 0);
+        for (int j = 0; j < 3; j++)
         {
-            k.Pipe(0.045f, Palette.Steel, new Vector3(2.2f, y, 1.75f + (y * 0.3f)), new Vector3(2.85f, y, 1.75f + (y * 0.3f)), new Vector3(2.85f, y, 1.1f), new Vector3(3.05f, y, 1.0f));
+            k.Cyl(tip + new Vector3(0, j * 0.045f, 0), 0.05f, 0.04f, ClimateEnginePorcelain, 0.035f, 10);
         }
 
-        k.Valve(new Vector3(2.85f, 0.36f, 1.45f), Palette.Paint(new Color(0.35f, 0.5f, 0.6f), 0.3f, 0.5f));
+        k.Ring(tip + new Vector3(0, 0.15f, 0), 0.05f, 0.08f, Palette.Steel);
+        float throb = 0.5f + (0.5f * Mathf.Cos(k.Spin * 2));
+        k.Ball(tip + new Vector3(0, 0.2f, 0), 0.055f, Palette.Glow(accent, 2.5f + (1.5f * throb)));
+        k.Light(tip + new Vector3(0, 0.2f, 0.1f), accent, 1.2f, 0.3f + (0.25f * throb));
+
+        // Ladder up the south side of the needle to the first lens.
+        k.Ladder(b + new Vector3(0, 0.4f, 0.12f), b + new Vector3(0, 1.3f, 0.12f), Vector3.Back, Palette.Steel);
+
+        // Field feeds from the pedestal to the skirt.
+        foreach (float y in new[] { 0.18f, 0.3f })
+        {
+            k.Pipe(0.045f, Palette.Steel, new Vector3(2.2f, y, 1.75f + (y * 0.3f)), new Vector3(2.85f, y, 1.75f + (y * 0.3f)), new Vector3(2.85f, y, 1.2f), new Vector3(3.1f, y, 0.95f));
+        }
+
+        k.Valve(new Vector3(2.85f, 0.36f, 1.5f), Palette.Paint(new Color(0.35f, 0.5f, 0.6f), 0.3f, 0.5f));
     }
 
     /// <summary>The surge loaders on the south side: three sealed hoppers for the consumables, chuted into the pedestal.</summary>
@@ -430,27 +455,5 @@ public static partial class Models
         k.Cable(new Vector3(b.X - 0.28f, 0.3f, b.Z), new Vector3(2.2f, 0.25f, 2.25f), 0.1f, Palette.Rubber);
         k.Cable(new Vector3(b.X - 0.28f, 0.22f, b.Z - 0.08f), new Vector3(2.18f, 0.2f, 2.2f), 0.1f, Palette.Rubber);
         k.Gauge(new Vector3(b.X + 0.12f, 0.2f, b.Z + 0.22f));
-    }
-
-    /// <summary>A low radiator bank in the north-west: fin stacks on skids with coolant headers.</summary>
-    private static void ClimateEngineRadiator(Kit k)
-    {
-        const float x0 = 0.15f, z0 = 0.15f, w = 1.15f, d = 0.5f;
-        foreach (float x in new[] { x0 + 0.1f, x0 + w - 0.1f })
-        {
-            k.Slab(x - 0.06f, z0, 0.12f, d, 0.04f, Palette.Concrete);
-        }
-
-        k.Slab(x0, z0 + 0.05f, w, d - 0.1f, 0.06f, ClimateEngineHull, 0.04f);
-        for (int i = 0; i < 12; i++)
-        {
-            float x = x0 + 0.08f + (i * (w - 0.16f) / 11);
-            k.Box(new Vector3(x, 0.24f, z0 + (d / 2)), new Vector3(0.025f, 0.3f, d - 0.12f), Palette.Steel);
-        }
-
-        k.Box(new Vector3(x0 + (w / 2), 0.4f, z0 + 0.08f), new Vector3(w, 0.04f, 0.05f), ClimateEngineHull);
-        k.Box(new Vector3(x0 + (w / 2), 0.4f, z0 + d - 0.08f), new Vector3(w, 0.04f, 0.05f), ClimateEngineHull);
-        k.Rivets(new Vector3(x0 + 0.06f, 0.43f, z0 + d - 0.08f), new Vector3(x0 + w - 0.06f, 0.43f, z0 + d - 0.08f), 8, 0.022f, Palette.Steel);
-        k.Pipe(0.04f, Palette.Steel, new Vector3(x0 + w, 0.3f, z0 + 0.3f), new Vector3(x0 + w + 0.12f, 0.3f, z0 + 0.3f), new Vector3(x0 + w + 0.12f, 0.3f, 1.6f), new Vector3(1.3f, 0.3f, 1.75f));
     }
 }
