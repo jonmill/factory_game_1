@@ -87,22 +87,26 @@ public sealed class Building : Entity
     /// <summary>Center in sub-units (non-wrapped, may be out of range at the seam; callers wrap as needed).</summary>
     public Int2 CenterSub => new((Origin.X * Fixed.One) + (W * Fixed.Half), (Origin.Y * Fixed.One) + (H * Fixed.Half));
 
-    /// <summary>The tile just outside the building's front face (drill output / rail stop track / sorter target).</summary>
+    /// <summary>
+    /// The tile just outside the building's front face (drill output / rail stop track / sorter target). It turns
+    /// with the building: built facing north it is the column (W−1)/2 from the west, and the same spot rotated for
+    /// the other facings, so it always meets the output chute on the rotated art.
+    /// </summary>
     public Int2 FrontTile() => Planet.Torus.Wrap(Rot switch
     {
         Dir.East => new Int2(Origin.X + W + Def.Reach - 1, Origin.Y + ((H - 1) / 2)),
-        Dir.West => new Int2(Origin.X - Def.Reach, Origin.Y + ((H - 1) / 2)),
+        Dir.West => new Int2(Origin.X - Def.Reach, Origin.Y + (H / 2)),
         Dir.North => new Int2(Origin.X + ((W - 1) / 2), Origin.Y - Def.Reach),
-        _ => new Int2(Origin.X + ((W - 1) / 2), Origin.Y + H + Def.Reach - 1),
+        _ => new Int2(Origin.X + (W / 2), Origin.Y + H + Def.Reach - 1),
     });
 
     /// <summary>The tile just outside the building's rear face (e.g. where an inserter-style sorter takes items from); a long arm reaches one further.</summary>
     public Int2 BackTile() => Planet.Torus.Wrap(Rot switch
     {
         Dir.East => new Int2(Origin.X - Def.Reach, Origin.Y + ((H - 1) / 2)),
-        Dir.West => new Int2(Origin.X + W + Def.Reach - 1, Origin.Y + ((H - 1) / 2)),
+        Dir.West => new Int2(Origin.X + W + Def.Reach - 1, Origin.Y + (H / 2)),
         Dir.North => new Int2(Origin.X + ((W - 1) / 2), Origin.Y + H + Def.Reach - 1),
-        _ => new Int2(Origin.X + ((W - 1) / 2), Origin.Y - Def.Reach),
+        _ => new Int2(Origin.X + (W / 2), Origin.Y - Def.Reach),
     });
 
     /// <summary>Definition of the selected recipe, or null if none is selected or the id is unknown.</summary>
