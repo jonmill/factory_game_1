@@ -87,7 +87,7 @@ public partial class WorldView : Node2D
 
                 // Belts lie flat on the ground, under the shadows.
                 // North to south, so each belt's overlapping ends tuck under the next one's and joints never show.
-                foreach (Building b in P.Buildings.Where(b => b.Def.Kind == BuildingKind.Belt).OrderBy(b => b.Origin.Y))
+                foreach (Building b in P.Buildings.Where(b => b.Def.Kind == BuildingKind.Belt).OrderBy(b => b.Origin.Y).ThenBy(b => b.Origin.X))
                 {
                     DrawBuilding(b);
                 }
