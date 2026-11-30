@@ -323,7 +323,8 @@ public sealed class Kit
     public Kit Vent(Vector3 center, float width, float height, Vector3 facing, Material frame)
     {
         Vector3 f = facing.Normalized();
-        Basis turn = Basis.LookingAt(-f, Vector3.Up);
+        // A roof vent faces up or down, so it needs a different "up" than a wall vent (LookingAt fails when the two are parallel).
+        Basis turn = Basis.LookingAt(-f, Mathf.Abs(f.Y) > 0.99f ? Vector3.Back : Vector3.Up);
         Box(center, new Vector3(width, height, 0.02f), Palette.Paint(new Color(0.05f, 0.045f, 0.04f), 0, 1), turn);
         int slats = Mathf.Max(2, (int)(height / 0.05f));
         for (int i = 0; i < slats; i++)
