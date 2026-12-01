@@ -55,6 +55,9 @@ what the building *does*.
 8. **Light comes from things.** Glows are on parts that are actually hot or lit (fire, molten metal, lamps,
    plasma, screens), drawn with `Palette.Glow`/`Palette.Fire`. Add `k.Light(...)` where a glow should light
    the ground or the machine around it, placed at the glowing part. Never a generic floor pool.
+   Note: in the light pass every glowing part larger than 0.16 tiles across also spills light of its own colour
+   (reach up to 2 tiles, from `Kit.Add`). A big glowing slab or bar therefore floods the ground; to keep a
+   large glow local, build it from short pieces under 0.16 tiles (lamp modules, ring segments, beads).
 9. **Alive when working.** Animations of 8–16 frames (at most 16 per facing). At least two motions at
    different rates (for example a wheel that turns once and a piston that pumps twice, a lamp that blinks on
    a 5-frame beat). Every rotating part turns a whole multiple of its symmetry per loop, so the loop never
