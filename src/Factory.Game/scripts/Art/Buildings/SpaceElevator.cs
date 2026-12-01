@@ -155,7 +155,7 @@ public static partial class Models
             spin.Box(p, new Vector3(0.1f, 0.06f, 0.06f), i % 2 == 0 ? Palette.Glow(_spaceElevatorPlasma, 2.6f) : Palette.Steel, Yaw(-ang + (Mathf.Pi / 2)));
         }
 
-        k.Light(ring + new Vector3(0, 0.1f, 0.5f), _spaceElevatorPlasma, 1.4f, 0.9f);
+        k.Light(ring + new Vector3(0, 0.1f, 0.5f), _spaceElevatorPlasma, 0.5f, 0.45f);
 
         // Beacon stalks on the collar: red, blinking twice a loop.
         bool on = SpaceElevatorFrame(k) % 8 < 2;
@@ -210,11 +210,18 @@ public static partial class Models
         // Core column wound with copper tensioner coils; plasma glows between the turns, pulsing on a 4-frame beat.
         Vector3 core = a + new Vector3(0, 0.68f, 0);
         k.Cyl(core, 0.44f, 0.64f, SpaceElevatorHull, 0.42f, 16);
+        // Each plasma band is a ring of short segments, so the glow lights only the coils, not a wide haze.
         float pulse = SpaceElevatorFrame(k) % 4 < 2 ? 2.4f : 1.8f;
         for (int i = 0; i < 4; i++)
         {
             float y = 0.08f + (i * 0.14f);
-            k.Ring(core + new Vector3(0, y + 0.07f, 0), 0.43f, 0.47f, Palette.Glow(_spaceElevatorPlasma, pulse));
+            for (int j = 0; j < 18; j++)
+            {
+                float ang = j * Mathf.Tau / 18;
+                Vector3 sp = core + new Vector3(Mathf.Cos(ang) * 0.45f, y + 0.07f, Mathf.Sin(ang) * 0.45f);
+                k.Box(sp, new Vector3(0.15f, 0.035f, 0.04f), Palette.Glow(_spaceElevatorPlasma, pulse), Yaw(-ang + (Mathf.Pi / 2)));
+            }
+
             k.Ring(core + new Vector3(0, y, 0), 0.44f, 0.54f, Palette.Copper);
         }
 
@@ -224,7 +231,7 @@ public static partial class Models
             k.Box(p + new Vector3(0, 0.3f, 0), new Vector3(0.07f, 0.62f, 0.07f), SpaceElevatorHull, Yaw(-ang));
         }
 
-        k.Light(core + new Vector3(0, 0.35f, 0.7f), _spaceElevatorPlasma, 1.0f, 0.6f);
+        k.Light(core + new Vector3(0, 0.35f, 0.5f), _spaceElevatorPlasma, 0.5f, 0.45f);
 
         // Iris cap: a polished steel lip around a dark throat the climbers rise from.
         Vector3 cap = a + new Vector3(0, 1.32f, 0);
@@ -343,13 +350,13 @@ public static partial class Models
         {
             float wx = x + 0.14f + (i * 0.16f);
             bool lit = ((i * 3) + (f / 4)) % 4 != 0;
-            k.Box(new Vector3(wx, 0.44f, z + d + 0.005f), new Vector3(0.11f, 0.12f, 0.02f), lit ? Palette.Glow(accent, 1.4f) : Palette.Glass);
+            k.Box(new Vector3(wx, 0.44f, z + d + 0.005f), new Vector3(0.1f, 0.11f, 0.02f), lit ? Palette.Glow(accent, 1.4f) : Palette.Glass);
         }
 
         k.Slab(x + 0.06f, z + d, w - 0.12f, 0.03f, 0.025f, Palette.Steel, 0.36f);
         k.Slab(x + 0.06f, z + d, w - 0.12f, 0.03f, 0.025f, Palette.Steel, 0.51f);
         k.Rivets(new Vector3(x + 0.1f, 0.16f, z + d + 0.01f), new Vector3(x + w - 0.1f, 0.16f, z + d + 0.01f), 9, 0.022f, Palette.Steel);
-        k.Light(new Vector3(x + (w / 2), 0.45f, z + d + 0.2f), accent, 0.8f, 0.5f);
+        k.Light(new Vector3(x + (w / 2), 0.45f, z + d + 0.1f), accent, 0.5f, 0.4f);
 
         // Door at the east end with a canopy, and settlers waiting outside.
         Vector3 door = new Vector3(x + w - 0.12f, 0.24f, z + d);
@@ -403,7 +410,12 @@ public static partial class Models
             Vector3 c = new Vector3(x + 0.29f, 0.14f, cz);
             k.Cyl(c, 0.24f, 0.18f, SpaceElevatorHull, 0.2f, 12);
             k.BoltCircle(c + new Vector3(0, 0.18f, 0), 0.17f, 8, Palette.Steel);
-            k.Cyl(c + new Vector3(0, 0.18f, 0), 0.07f, 0.78f, Palette.Glow(_spaceElevatorPlasma, pulse), -1, 12);
+            // The plasma column is a stack of short beads, so it lights its own glass rather than a wide haze.
+            for (int j = 0; j < 9; j++)
+            {
+                k.Cyl(c + new Vector3(0, 0.185f + (j * 0.087f), 0), 0.045f, 0.075f, Palette.Glow(_spaceElevatorPlasma, pulse), -1, 12);
+            }
+
             k.Cyl(c + new Vector3(0, 0.18f, 0), 0.13f, 0.78f, Palette.ClearGlass, -1, 16);
             foreach (float y in new[] { 0.3f, 0.6f })
             {
@@ -418,7 +430,7 @@ public static partial class Models
             k.Cyl(c + new Vector3(0, 0.96f, 0), 0.12f, 0.3f, SpaceElevatorHull, -1, 12);
             k.Cyl(c + new Vector3(0, 1.26f, 0), 0.16f, 0.05f, Palette.Steel, 0.12f, 12);
             k.Ball(c + new Vector3(0, 1.31f, 0), 0.06f, Palette.Steel);
-            k.Light(c + new Vector3(-0.2f, 0.6f, 0.2f), _spaceElevatorPlasma, 0.8f, 0.6f);
+            k.Light(c + new Vector3(-0.15f, 0.6f, 0.15f), _spaceElevatorPlasma, 0.5f, 0.4f);
         }
 
         // Busbar along the ground to the socket, and a control post with a lit screen.
